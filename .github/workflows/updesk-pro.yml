@@ -98,6 +98,7 @@ jobs:
         env:
           UPDESK_RELAY_HOST: ${{ vars.UPDESK_RELAY_HOST }}
           UPDESK_PUB_KEY: ${{ vars.UPDESK_PUB_KEY }}
+          UPDESK_APPROVAL_URL: ${{ vars.UPDESK_APPROVAL_URL }}
         run: python3 res/updesk_pro_patch.py
         
       - name: Restore bridge files

@@ -79,4 +79,7 @@ for src, dsts in {
 
 # ⑥ 화면 — 남색 제목줄 · 파랑 · '기사용' 표시(따로 둔 파일)
 runpy.run_path("res/updesk_pro_ui_patch.py")
+# ⑦ 새 PC 승인 — 공통 알맹이 + 기사용 승인 탭(따로 둔 파일 · 승인 서버 주소가 비면 탭이 안 보임)
+runpy.run_path("res/updesk_approval_patch.py")
+runpy.run_path("res/updesk_pro_approval_patch.py")
 print("UP-Desk Pro patch OK")
