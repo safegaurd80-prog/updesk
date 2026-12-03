@@ -4,6 +4,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
-COPY approval_repo.py approval_service.py approval_api.py approval_admin.py /app/
-EXPOSE 21120
+COPY approval_repo.py approval_service.py approval_api.py approval_admin.py approval_admin_http.py /app/
+EXPOSE 21120 21121
 CMD ["python", "approval_api.py"]

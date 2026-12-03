@@ -12,6 +12,7 @@ import traceback
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from approval_admin_http import make_admin_handler
 from approval_repo import Repo
 from approval_service import EXTRA, Service
 
@@ -94,12 +95,28 @@ def make_handler(service, limiter):
     return Handler
 
 
+def start_admin(service):
+    """NEXUS 관리 통로(21121) — 공유 열쇠가 32자 이상일 때만 켠다(없으면 아예 안 연다)."""
+    token = os.environ.get("ADMIN_TOKEN", "").strip()
+    if len(token) < 32:
+        print("updesk admin channel off (ADMIN_TOKEN not set)", file=sys.stderr)
+        return None
+    adm = ThreadingHTTPServer((os.environ.get("BIND", "0.0.0.0"), int(os.environ.get("ADMIN_PORT", "21121"))),
+                              make_admin_handler(service, token))
+    adm.daemon_threads = True
+    threading.Thread(target=adm.serve_forever, daemon=True).start()
+    print("updesk admin channel listening", adm.server_address, file=sys.stderr)
+    return adm
+
+
 def main():
     repo = Repo(os.environ.get("APPROVAL_DB", "/data/updesk_approval.sqlite3"),
                 os.environ.get("HBBS_DB", "/data/db_v2.sqlite3"))
     repo.init()
+    service = Service(repo)
+    start_admin(service)
     srv = ThreadingHTTPServer((os.environ.get("BIND", "0.0.0.0"), int(os.environ.get("PORT", "21120"))),
-                              make_handler(Service(repo), Limiter()))
+                              make_handler(service, Limiter()))
     srv.daemon_threads = True
     print("updesk approval listening", srv.server_address, file=sys.stderr)
     srv.serve_forever()
