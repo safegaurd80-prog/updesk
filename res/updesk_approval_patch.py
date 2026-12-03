@@ -20,7 +20,7 @@ def edit(path, pairs):
 src = pathlib.Path("res/updesk_approval.rs").read_text(encoding="utf-8")
 assert src.count('"__UPDESK_APPROVAL_URL__"') == 1, "updesk_approval.rs 주소 자리 표시가 없다"
 pathlib.Path("src/updesk_approval.rs").write_text(src.replace('"__UPDESK_APPROVAL_URL__"', f'"{url}"'), encoding="utf-8")
-print("approval core ->", "src/updesk_approval.rs", "(서버 주소", "있음)" if url else "없음 → 꺼진 상태)")
+print("approval core ->", "src/updesk_approval.rs", "(server url set)" if url else "(no server url -> off)")  # ASCII only: Windows runner console is cp1252
 pathlib.Path("src/updesk_approval_reply.rs").write_text(
     pathlib.Path("res/updesk_approval_reply.rs").read_text(encoding="utf-8"), encoding="utf-8")
 print("approval reply ->", "src/updesk_approval_reply.rs")
