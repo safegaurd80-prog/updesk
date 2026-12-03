@@ -1,0 +1,63 @@
+# UP-DESK: 새 PC 승인 — 서버 쪽 그림 2개를 GitHub 에서 만들어 릴리스에 올린다(손으로만 실행).
+#   ① 중계 서버(hbbs) = 공식 rustdesk-server 판 고정 + server_patch/updesk_gate.rs(승인 문지기)
+#   ② 승인 창구 = server_approval/(표준 파이썬 + cryptography)
+# 서버 PC 는 컴파일 없이 받기(curl) → 지문 확인 → docker load → 켜기만 한다(2026-12-03 강규진 주임 "진행해줘").
+# 그림 안에 비밀값은 없다 — 서버 열쇠·기기 목록·.env 는 서버 PC 보관 칸에만 있다.
+name: UP-Desk server images
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "릴리스 이름 (server-approval-숫자)"
+        type: string
+        default: "server-approval-1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^server-approval-[0-9]{1,4}$ ]] || { echo "tag 는 server-approval-숫자 만"; exit 1; }
+
+      - name: Build images
+        run: |
+          set -euo pipefail
+          docker build -f server_patch/Dockerfile.hbbs -t uhdpro/updesk-hbbs:approval-1 server_patch
+          docker build -t uhdpro/updesk-approval:1 server_approval
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          docker run --rm uhdpro/updesk-hbbs:approval-1 hbbs --help | head -5
+          docker run --rm uhdpro/updesk-approval:1 python -c "import approval_api, approval_admin; print('approval ok')"
+
+      - name: Save images
+        run: |
+          set -euo pipefail
+          mkdir out
+          docker save uhdpro/updesk-hbbs:approval-1 | gzip -9 > out/updesk-hbbs.tar.gz
+          docker save uhdpro/updesk-approval:1 | gzip -9 > out/updesk-approval.tar.gz
+          (cd out && sha256sum *.tar.gz > SHA256SUMS.txt)
+          ls -l out
+          { echo '```'; cat out/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease \
+            --title "UP-Desk server approval ($TAG)" \
+            --notes "Relay server (hbbs) with new-PC approval gate + approval service images. Load with: docker load -i <file>. Check SHA256SUMS.txt first."
+          gh release upload "$TAG" out/updesk-hbbs.tar.gz out/updesk-approval.tar.gz out/SHA256SUMS.txt --clobber
