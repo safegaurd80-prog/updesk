@@ -116,9 +116,19 @@ class Repo:
                          "order by expires_at asc limit ?", (now,)),
             "expired": ("select * from approval where state = 'approved' and expires_at <= ? "
                         "order by expires_at desc limit ?", (now,)),
+            "rejected": ("select * from approval where state = 'rejected' order by decided_at desc limit ?", ()),
         }[flt]
         with self._c() as c:
             return [dict(r) for r in c.execute(q[0], q[1] + (limit,))]
+
+    def counts(self, now):
+        """NEXUS 칸 숫자 — 대기·승인됨(기간 안)·만료·거절."""
+        with self._c() as c:
+            r = c.execute(
+                "select sum(state = 'pending'), sum(state = 'approved' and expires_at > ?), "
+                "sum(state = 'approved' and expires_at <= ?), sum(state = 'rejected') from approval",
+                (now, now)).fetchone()
+        return {k: int(v or 0) for k, v in zip(("pending", "approved", "expired", "rejected"), r)}
 
     def grandfather(self, ids, months, expires_at, now):
         """지금 기기 목록의 PC 를 한 번만 승인(이미 줄이 있는 PC 는 건드리지 않는다). 두 번째부터 -1."""

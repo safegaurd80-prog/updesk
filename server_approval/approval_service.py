@@ -142,6 +142,17 @@ class Service:
                  for r in self.repo.list(flt, now, LIST_LIMIT)]
         return {"state": "ok", "items": items}
 
+    # ── NEXUS 관리 화면(서버 PC 안 관리 통로 approval_admin_http 로만) ──
+    def admin_summary(self, now):
+        self.repo.purge_pending(now - PENDING_DAYS * 86400)
+        return self.repo.counts(now)
+
+    def admin_list(self, flt, now):
+        self.repo.purge_pending(now - PENDING_DAYS * 86400)
+        return [{"id": r["id"], "period_months": r["period_months"], "requested_at": r["requested_at"],
+                 "decided_at": r["decided_at"], "expires_at": r["expires_at"], "decided_by": r["decided_by"]}
+                for r in self.repo.list(flt, now, LIST_LIMIT)]
+
     def decide(self, action, target, by, now):
         """같은 결정을 두 번 눌러도 결과는 같다(이미 그 상태면 ok)."""
         r = self.repo.get(target)
