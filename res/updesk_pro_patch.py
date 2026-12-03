@@ -79,4 +79,6 @@ for src, dsts in {
 
 # ⑥ 화면 — 남색 제목줄 · 파랑 · '기사용' 표시(따로 둔 파일)
 runpy.run_path("res/updesk_pro_ui_patch.py")
+# ⑦ 새 PC 승인 — 2026-12-03 강규진 주임: 승인은 NEXUS 「원격지원 승인」 화면에서만. 기사용에는 승인 탭을 붙이지 않는다
+#    (updesk_pro_approval_patch.py·updesk_approval_tab.dart 는 보관만 — 다시 쓰려면 여기서 runpy 두 줄을 되살린다).
 print("UP-Desk Pro patch OK")

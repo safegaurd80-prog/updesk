@@ -93,4 +93,7 @@ runpy.run_path("res/updesk_ui_patch.py")
 runpy.run_path("res/updesk_window_patch.py")
 # ⑧ 키 넣기(Caps Lock 때문에 한글이 낱자로 찍히던 것) — 따로 둔 파일
 runpy.run_path("res/updesk_input_patch.py")
+# ⑨ 새 PC 승인 — 공통 알맹이 + 고객용 안내 칸(따로 둔 파일 · 승인 서버 주소가 비면 지금과 같음)
+runpy.run_path("res/updesk_approval_patch.py")
+runpy.run_path("res/updesk_approval_ui_patch.py")
 print("UP-Desk patch OK")
