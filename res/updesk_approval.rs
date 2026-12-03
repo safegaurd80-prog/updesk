@@ -214,7 +214,11 @@ fn fetch(path: &str, extra: Map<String, Value>) -> String {
 }
 
 fn fetch_inner(path: &str, mut extra: Map<String, Value>) -> ResultType<String> {
-    let id = crate::ui_interface::get_id();
+    // ui_interface::get_id 는 flutter 판에만 있다 — 32비트(sciter) 판도 같은 값을 쓰도록 그 몸통을 그대로 옮김
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let id = Config::get_id();
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let id = crate::ipc::get_id();
     if !valid_id(&id) {
         bail!("local id not ready");
     }
