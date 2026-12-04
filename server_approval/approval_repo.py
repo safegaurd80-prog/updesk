@@ -19,6 +19,10 @@ create table if not exists nonce(nonce text primary key, ts integer not null);
 create table if not exists meta(k text primary key, v text not null);
 """
 NONCE_KEEP = 1800
+# 기사 PC 표에 12/04 더한 칸(옛 파일도 init 때 채운다) — 소속(본사·총판 A…) · 사용/끊김 · 누가 언제
+TECH_ADD_COLS = (("org", "text not null default '본사'"), ("state", "text not null default 'active'"),
+                 ("added_by", "text not null default ''"), ("cut_at", "integer not null default 0"),
+                 ("cut_by", "text not null default ''"))
 
 
 class Repo:
@@ -41,6 +45,10 @@ class Repo:
     def init(self):
         with self._c() as c:
             c.executescript(SCHEMA)
+            have = {r[1] for r in c.execute("pragma table_info(tech)")}
+            for name, decl in TECH_ADD_COLS:
+                if name not in have:  # 이름·정의는 위 고정 목록에서만(바깥 값 없음)
+                    c.execute(f"alter table tech add column {name} {decl}")
 
     # ── 중계 서버 기기 목록(읽기 전용) ──
     def hbbs_pk(self, pc_id):
@@ -157,15 +165,30 @@ class Repo:
             r = c.execute("select * from tech where id = ?", (pc_id,)).fetchone()
         return dict(r) if r else None
 
-    def tech_touch(self, pc_id, now):
+    def tech_add(self, pc_id, pk_hex, memo, now, org="본사", by=""):
+        """등록 = 사용 중. 이미 있으면(끊긴 PC 포함) 지금 열쇠·소속·메모로 다시 연다."""
         with self._c() as c:
-            c.execute("update tech set last_used = ? where id = ?", (now, pc_id))
+            c.execute("insert into tech(id, pk_hex, memo, added_at, org, state, added_by) values (?, ?, ?, ?, ?, 'active', ?) "
+                      "on conflict(id) do update set pk_hex = excluded.pk_hex, memo = excluded.memo, org = excluded.org, "
+                      "state = 'active', added_at = excluded.added_at, added_by = excluded.added_by, cut_at = 0, cut_by = ''",
+                      (pc_id, pk_hex, memo, now, org, by))
 
-    def tech_add(self, pc_id, pk_hex, memo, now):
+    def tech_cut(self, by, now, pc_id=None, org=None):
+        """끊기 — 한 대(pc_id) 또는 총판 통째(org). 이미 끊긴 PC 는 건드리지 않는다. 바뀐 대수."""
+        col, val = ("id", pc_id) if pc_id is not None else ("org", org)
         with self._c() as c:
-            c.execute("insert into tech(id, pk_hex, memo, added_at) values (?, ?, ?, ?) "
-                      "on conflict(id) do update set pk_hex = excluded.pk_hex, memo = excluded.memo",
-                      (pc_id, pk_hex, memo, now))
+            return c.execute(f"update tech set state = 'cut', cut_at = ?, cut_by = ? where {col} = ? and state = 'active'",
+                             (now, by, val)).rowcount
+
+    def tech_restore(self, pc_id):
+        with self._c() as c:
+            return c.execute("update tech set state = 'active', cut_at = 0, cut_by = '' where id = ? and state = 'cut'",
+                             (pc_id,)).rowcount
+
+    def tech_exists(self, pc_id=None, org=None):
+        col, val = ("id", pc_id) if pc_id is not None else ("org", org)
+        with self._c() as c:
+            return c.execute(f"select 1 from tech where {col} = ? limit 1", (val,)).fetchone() is not None
 
     def tech_remove(self, pc_id):
         with self._c() as c:
@@ -173,4 +196,4 @@ class Repo:
 
     def tech_list(self):
         with self._c() as c:
-            return [dict(r) for r in c.execute("select * from tech order by added_at")]
+            return [dict(r) for r in c.execute("select * from tech order by org, added_at")]

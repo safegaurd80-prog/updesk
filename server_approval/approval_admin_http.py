@@ -1,4 +1,4 @@
-# @LAYER: 컨트롤러 | @PORT: 21121(서버 PC 안에서만) | @ROLE: UP-Desk 새 PC 승인 관리 통로 — NEXUS(:8002)만 부른다 · 대기·승인됨·만료·거절 목록/숫자 · 승인·거절·취소 · 공유 열쇠(ADMIN_TOKEN) 맞아야 통과 | @KEY: make_admin_handler(service, token)
+# @LAYER: 컨트롤러 | @PORT: 21121(서버 PC 안에서만) | @ROLE: UP-Desk 새 PC 승인 관리 통로 — NEXUS(:8002)만 부른다 · 대기·승인됨·만료·거절 목록/숫자 · 승인·거절·취소 · 기사 PC 목록·등록·끊기·다시 허용(12/04) · 공유 열쇠(ADMIN_TOKEN) 맞아야 통과 | @KEY: make_admin_handler(service, token)
 """2026-12-03 강규진 주임 "NEXUS에 원격지원 승인 기능 추가해서 진행" — 기사 프로그램 승인 탭 대신 NEXUS 관리 화면.
 
 공개 안 함: docker-compose 가 127.0.0.1:21121 로만 내보내고, Cloudflare 문(updesk.uhdpro.net)은 21120 만 연다.
@@ -14,7 +14,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from approval_service import ACTIONS, ID_RE
+from approval_service import ACTIONS, ID_RE, TECH_ACTIONS
 
 MAX_BODY = 1024
 LIST_FILTERS = ("pending", "approved", "expired", "rejected")
@@ -58,6 +58,8 @@ def make_admin_handler(service, token):
             now = int(time.time())
             if u.path == "/admin/summary":
                 return self._run(lambda: (200, {"state": "ok", "counts": service.admin_summary(now)}))
+            if u.path == "/admin/tech/list":
+                return self._run(lambda: (200, {"state": "ok", "items": service.admin_tech_list()}))
             if u.path == "/admin/list":
                 flt = (parse_qs(u.query).get("filter") or [""])[0]
                 if flt not in LIST_FILTERS:
@@ -65,28 +67,47 @@ def make_admin_handler(service, token):
                 return self._run(lambda: (200, {"state": "ok", "items": service.admin_list(flt, now)}))
             self._send(404, {"state": "not_found"})
 
+        def _body(self):
+            """(본문 dict | None, 오류 답). 크기·모양이 틀리면 본문 None."""
+            try:
+                n = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                return None, (411, {"state": "bad_request"})
+            if n < 0 or n > MAX_BODY:
+                return None, (413, {"state": "bad_request"})
+            try:
+                b = json.loads(self.rfile.read(n).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                return None, (400, {"state": "bad_request"})
+            if not isinstance(b, dict) or not isinstance(b.get("by"), str) or not BY_RE.match(b["by"]):
+                return None, (400, {"state": "bad_request"})
+            return b, None
+
         def do_POST(self):
-            if self.path != "/admin/decide":
+            if self.path not in ("/admin/decide", "/admin/tech/add", "/admin/tech/set"):
                 return self._send(404, {"state": "not_found"})
 
             def work():
-                try:
-                    n = int(self.headers.get("Content-Length", ""))
-                except ValueError:
-                    return 411, {"state": "bad_request"}
-                if n < 0 or n > MAX_BODY:
-                    return 413, {"state": "bad_request"}
-                try:
-                    b = json.loads(self.rfile.read(n).decode("utf-8"))
-                except (ValueError, UnicodeDecodeError):
+                b, err = self._body()
+                if err:
+                    return err
+                now, by = int(time.time()), "nexus:" + b["by"]
+                if self.path == "/admin/decide":
+                    if set(b) != {"action", "target", "by"}:
+                        return 400, {"state": "bad_request"}
+                    action, target = b["action"], b["target"]
+                    if action not in ACTIONS or not isinstance(target, str) or not ID_RE.match(target):
+                        return 400, {"state": "bad_request"}
+                    return 200, {"state": service.decide(action, target, by, now)}
+                if self.path == "/admin/tech/add":
+                    if set(b) != {"id", "org", "memo", "by"}:
+                        return 400, {"state": "bad_request"}
+                    st = service.admin_tech_add(b["id"], b["org"], b["memo"], by, now)
+                    return (400 if st == "bad_request" else 200), {"state": st}
+                if not ({"action", "by"} <= set(b) <= {"action", "target", "org", "by"}) or b["action"] not in TECH_ACTIONS:
                     return 400, {"state": "bad_request"}
-                if not isinstance(b, dict) or set(b) != {"action", "target", "by"}:
-                    return 400, {"state": "bad_request"}
-                action, target, by = b["action"], b["target"], b["by"]
-                if (action not in ACTIONS or not isinstance(target, str) or not ID_RE.match(target)
-                        or not isinstance(by, str) or not BY_RE.match(by)):
-                    return 400, {"state": "bad_request"}
-                return 200, {"state": service.decide(action, target, "nexus:" + by, int(time.time()))}
+                st, n = service.admin_tech_set(b["action"], b.get("target"), b.get("org"), by, now)
+                return (400 if st == "bad_request" else 200), {"state": st, "count": n}
             self._run(work)
 
         def log_message(self, fmt, *args):
