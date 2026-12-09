@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from approval_repo import Repo
-from approval_service import ID_RE, ORG_RE, add_months
+from approval_service import ID_RE, add_months
 
 KST = timezone(timedelta(hours=9))
 
@@ -37,7 +37,6 @@ def main(argv=None, repo=None):
     a = sub.add_parser("tech-add", help="기사 PC 등록")
     a.add_argument("id", type=_id)
     a.add_argument("--memo", type=_memo, default="")
-    a.add_argument("--org", default="본사", help="소속(본사·총판 A …)")
     sub.add_parser("tech-remove", help="기사 PC 빼기").add_argument("id", type=_id)
     sub.add_parser("tech-list", help="기사 PC 목록")
     sub.add_parser("list", help="승인 목록").add_argument("filter", choices=["pending", "approved", "expired"])
@@ -56,17 +55,14 @@ def main(argv=None, repo=None):
         if pk is None:
             print(f"❌ {args.id} 는 중계 서버에 없습니다 — 그 PC 에서 UP-Desk 를 한 번 켠 뒤 다시 하세요.")
             return 1
-        if not ORG_RE.match(args.org):
-            print("❌ 소속은 20자 안(한글·영문·숫자·공백·._()-)")
-            return 1
-        repo.tech_add(args.id, pk.hex(), args.memo, now, org=args.org, by="server-cli")
-        print(f"✅ 기사 PC 등록: {args.id} [{args.org}] {args.memo}")
+        repo.tech_add(args.id, pk.hex(), args.memo, now)
+        print(f"✅ 기사 PC 등록: {args.id} {args.memo}")
     elif args.cmd == "tech-remove":
         print("✅ 뺐습니다" if repo.tech_remove(args.id) else "목록에 없는 PC 입니다")
     elif args.cmd == "tech-list":
         rows = repo.tech_list()
         for r in rows:
-            print(f"{r['id']:>12}  [{r['org']}] {r['state']:<6} {r['memo']:<12} 등록 {_day(r['added_at'])}")
+            print(f"{r['id']:>12}  {r['memo']:<12} 등록 {_day(r['added_at'])}  마지막 사용 {_day(r['last_used'])}")
         print(f"(기사 PC {len(rows)}대)")
     elif args.cmd == "list":
         rows = repo.list(args.filter, now, 1000)

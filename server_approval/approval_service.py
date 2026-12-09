@@ -1,4 +1,4 @@
-# @LAYER: 서비스 | @PORT: 21120 | @ROLE: UP-Desk 새 PC 승인 판단 — 요청 모양 검사 → 중계 서버가 기억한 PC 고유 열쇠로 서명 확인 → 다시 보내기 막기 → 상태·요청(인터넷 입구는 이 둘뿐) · 관리 통로용 승인/거절/취소·기사 PC 등록/끊기/다시 허용 · 끝나는 날 계산 | @KEY: handle(path, body, now)
+# @LAYER: 서비스 | @PORT: 21120 | @ROLE: UP-Desk 새 PC 승인 판단 — 요청 모양 검사 → 중계 서버가 기억한 PC 고유 열쇠로 서명 확인 → 다시 보내기 막기 → 상태·요청(인터넷 입구는 이 둘뿐) · 관리 통로용 승인/거절/취소 · 끝나는 날 계산(기사 계정은 tech_account_service · 12/09) | @KEY: handle(path, body, now)
 """고객·기사 프로그램(infra/rustdesk/client_patch/updesk_approval.rs)과의 약속을 지킨다.
 
 서명 글 = "updesk-approval-v1\\n{경로}\\n{id}\\n{ts}\\n{nonce}\\n{요청 칸을 이름 순 k=v 로 & 이음}"
@@ -14,15 +14,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 PERIODS = (1, 3, 6, 12)
 ACTIONS = ("approve", "reject", "cancel")
-TECH_ACTIONS = ("cut", "restore")
 SKEW = 900                  # PC 시계가 15분까지 틀려도 받는다
 PENDING_CAP = 500           # 남이 대기 줄을 마구 늘리는 것 막기
 PENDING_DAYS = 7            # 7일 지난 대기 줄은 치운다
 LIST_LIMIT = 300
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,30}$")
-ORG_RE = re.compile(r"^[0-9A-Za-z가-힣 ._()-]{1,20}$")   # 소속(본사·총판 A …) — 화면엔 글자로만 그리지만 좁게 받는다
-MEMO_MAX = 40
-BY_RE = re.compile(r"^[\w.@+:\- ]{1,80}$")
 HEX = {"nonce": 32, "pk": 64, "sig": 128}
 BASE = ("id", "ts", "nonce", "pk", "sig")
 # 기사 프로그램이 부르던 /v1/tech/list·decide 는 12/04 닫음 — 승인은 NEXUS 관리자만(12/03 결정).
@@ -60,10 +56,6 @@ def _extra_ok(path, ex):
     if path == "/v1/request":
         return _is_int(ex["period_months"]) and ex["period_months"] in PERIODS
     return True
-
-
-def _memo_ok(v):
-    return isinstance(v, str) and len(v) <= MEMO_MAX and not any(ord(c) < 32 or c in "<>" for c in v)
 
 
 def _bad(path):
@@ -146,8 +138,6 @@ class Service:
         if action == "approve":
             if r["state"] == "approved" and r["expires_at"] > now:
                 return "ok"
-            if self.repo.tech_exists(pc_id=target):
-                return "tech_pc"  # 기사 PC 를 고객 PC 로 승인하지 않는다(한 PC 에 둘 다 금지 · 11/27)
             ok = r["state"] == "pending" and self.repo.approve(
                 target, add_months(now, r["period_months"]), by, now)
         elif action == "reject":
@@ -160,38 +150,3 @@ class Service:
             ok = self.repo.set_state(target, "approved", "cancelled", by, now)
         return "ok" if ok else "not_found"
 
-
-    # ── 기사 PC 등록(NEXUS 관리 화면 「기사 PC」 탭 · 관리 통로로만) ──
-    def admin_tech_list(self):
-        return [{"id": r["id"], "org": r["org"], "memo": r["memo"], "state": r["state"],
-                 "added_at": r["added_at"], "added_by": r["added_by"], "cut_at": r["cut_at"], "cut_by": r["cut_by"]}
-                for r in self.repo.tech_list()]
-
-    def admin_tech_add(self, pc_id, org, memo, by, now):
-        """등록 = 승인. 중계 서버에 그 PC 가 있어야 한다(그때 기억된 PC 고유 열쇠를 적는다)."""
-        if not (isinstance(pc_id, str) and ID_RE.match(pc_id) and isinstance(org, str) and ORG_RE.match(org)
-                and _memo_ok(memo) and isinstance(by, str) and BY_RE.match(by)):
-            return "bad_request"
-        r = self.repo.get(pc_id)
-        if r is not None and (r["state"] == "pending" or (r["state"] == "approved" and r["expires_at"] > now)):
-            return "customer_pc"
-        pk = self.repo.hbbs_pk(pc_id)
-        if pk is None:
-            return "unknown_pc"
-        self.repo.tech_add(pc_id, pk.hex(), memo, now, org=org, by=by)
-        return "ok"
-
-    def admin_tech_set(self, action, target, org, by, now):
-        """끊기 = 한 대 또는 총판 통째 · 다시 허용 = 한 대만. (상태, 바뀐 대수). 같은 일을 두 번 눌러도 ok."""
-        if action not in TECH_ACTIONS or not (isinstance(by, str) and BY_RE.match(by)):
-            return "bad_request", 0
-        one = isinstance(target, str) and bool(ID_RE.match(target))
-        many = isinstance(org, str) and bool(ORG_RE.match(org))
-        if (target is not None and not one) or (org is not None and not many) or one == many \
-                or (action == "restore" and not one):
-            return "bad_request", 0
-        if not self.repo.tech_exists(pc_id=target if one else None, org=org if many else None):
-            return "not_found", 0
-        if action == "restore":
-            return "ok", self.repo.tech_restore(target)
-        return "ok", self.repo.tech_cut(by, now, pc_id=target if one else None, org=org if many else None)
