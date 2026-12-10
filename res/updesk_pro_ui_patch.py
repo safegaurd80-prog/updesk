@@ -41,7 +41,7 @@ edit("flutter/lib/desktop/widgets/tabbar_widget.dart", [
                                   style: TextStyle(
                                       fontSize: 13, color: Color(0x88FFFFFF)))
                               .marginOnly(left: 6, right: 6),
-                          const Text("UP-Desk Pro",
+                          const Text("UPRO-D(기사)",
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,

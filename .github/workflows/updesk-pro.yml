@@ -1,7 +1,7 @@
 # UP-DESK: 기사용 UP-Desk Pro(윈도우 64비트)만 만든다. 고객용(flutter-nightly.yml)과 따로 · 손으로만 실행.
 # 받는 곳 = 릴리스 nightly-pro (고객용 nightly 와 섞이지 않게) · 2026-11-26 강규진 주임 결정.
 # 아래 윈도우 잡은 flutter-build.yml 의 build-for-windows-flutter(x86_64)를 옮겨 온 것 — 패치 단계·파일 이름만 다르다.
-name: UP-Desk Pro (technician) Windows build
+name: UPRO-D(Tech) technician Windows build
 
 on:
   workflow_dispatch:
@@ -324,7 +324,7 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UP-Desk-Pro-${{ env.VERSION }}-64bit.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UPRO-D-Tech-${{ env.VERSION }}-64bit.exe
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
@@ -347,8 +347,8 @@ jobs:
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
           $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-          mv $msi.FullName ../../SignOutput/UP-Desk-Pro-${{ env.VERSION }}-64bit.msi
-          sha256sum ../../SignOutput/UP-Desk-Pro-*.msi
+          mv $msi.FullName ../../SignOutput/UPRO-D-Tech-${{ env.VERSION }}-64bit.msi
+          sha256sum ../../SignOutput/UPRO-D-Tech-*.msi
 
       - name: Build pre-built MSI template
         # Two things this works around: preprocess.py rewrites res/msi in place, so the
@@ -411,6 +411,6 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ./SignOutput/UP-Desk-Pro-*.msi
-            ./SignOutput/UP-Desk-Pro-*.exe
+            ./SignOutput/UPRO-D-Tech-*.msi
+            ./SignOutput/UPRO-D-Tech-*.exe
 

@@ -1,4 +1,4 @@
-// @LAYER: 화면(기사용 UP-Desk Pro 안) | @PORT: 없음(→ 승인 창구 /api/*) | @ROLE: 기사 계정 로그인 — 켤 때마다 지난 로그인 지우고 로그인 창 · 로그인 중 1분마다 살아 있음 신호(끝났다고 하면 로그아웃 → 로그인 창) · 로그인 안 하고 연결 누르면 로그인 창 · 닫을 때 로그아웃 | @KEY: updeskTechLoginStart() / updeskTechEnsureLogin() / updeskTechLogoutOnExit()
+// @LAYER: 화면(UPRO-D(기사) 안) | @PORT: 없음(→ 승인 창구 /api/*) | @ROLE: 기사 로그인(NEXUS 아이디 · 12/10) — 켤 때마다 지난 로그인 지우고 로그인 창 · 로그인 중 1분마다 살아 있음 신호(끝났다고 하면 로그아웃 → 로그인 창) · 로그인 안 하고 연결 누르면 로그인 창 · 닫을 때 로그아웃 | @KEY: updeskTechLoginStart() / updeskTechEnsureLogin() / updeskTechLogoutOnExit()
 // 2026-12-09 강규진 주임(대표님 피드백) — 그림 docs/preview/nexus_UP-Desk_기사용_켤때로그인창_20261209.html (UHDPRO-AI-SERVER).
 // 로그인 창 자체는 원본 것(loginDialog)을 쓴다 — 서버가 보낸 안내 글("다른 PC 에서 사용 중" 등)을 그대로 보여 준다.
 // 증표는 원본처럼 이 PC 설정(access_token)에만 두고, 기록·화면에 내보내지 않는다. 고객용 빌드에는 넣지 않는다(updesk_pro_patch 에서만).
@@ -20,6 +20,7 @@ bool _loggedIn() => bind.mainGetLocalOption(key: 'access_token').isNotEmpty;
 /// 프로그램 켤 때(main 창) — 지난 로그인을 지우고, 화면이 뜨면 로그인 창을 띄운다.
 Future<void> updeskTechLoginStart() async {
   await gFFI.userModel.reset();
+  await bind.mainSetLocalOption(key: 'updesk-tech-seat', value: ''); // 지난번 원격 자리 표시는 지운다(갑자기 꺼졌던 경우)
   _beat?.cancel();
   _beat = Timer.periodic(_beatEvery, (_) => _beatOnce());
   Timer(const Duration(milliseconds: 1500), () => _ask());
