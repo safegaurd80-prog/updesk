@@ -31,4 +31,4 @@ edit("src/tray.rs", [
     ('                "{} {}",\n                crate::get_app_name(),\n',
      '                "{} {}",\n                "%s",\n' % NAME),
 ])
-print("UPRO-D name patch OK", NAME)
+print("UPRO-D name patch OK", NAME.encode("unicode_escape").decode("ascii"))  # 영문만 찍는다(윈도우 콘솔 cp1252 · 12/10)

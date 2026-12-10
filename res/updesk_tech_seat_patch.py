@@ -45,4 +45,4 @@ edit("flutter/lib/common/widgets/login.dart", [
     ("            PasswordWidget(\n              controller: pass,\n              autoFocus: false,\n",
      "            PasswordWidget(\n              title: 'NEXUS 비밀번호',\n              controller: pass,\n              autoFocus: false,\n"),
 ])
-print("UPRO-D(기사) seat patch OK")
+print("UPRO-D tech seat patch OK")
