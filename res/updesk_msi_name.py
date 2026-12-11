@@ -43,6 +43,13 @@ def post(path):
             raise SystemExit("post: app name missing in " + sid + " (preprocess --app-name not applied?)")
         t = t[:i + len(head)] + val + t[j:]
     p.write_text(t, encoding="utf-8-sig")
+    # 설치판 표(데이터베이스) 글자표도 949 로 — wxl 만 바꾸면 WiX 가 표를 1252 로 만들어 한글에서 멈춘다(12/11 WIX0311)
+    w = p.parents[1] / "Package.wxs"
+    s = w.read_text(encoding="utf-8-sig")
+    head = '<Package Name="$(var.Product)" '
+    if s.count(head) != 1 or "Codepage=" in s[s.index(head):s.index(">", s.index(head))]:
+        raise SystemExit("post: Package element not found once or already has Codepage")
+    w.write_text(s.replace(head, head + 'Codepage="949" ', 1), encoding="utf-8-sig")
     print("msi name post OK")
 
 
