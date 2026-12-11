@@ -31,4 +31,10 @@ edit("src/tray.rs", [
     ('                "{} {}",\n                crate::get_app_name(),\n',
      '                "{} {}",\n                "%s",\n' % NAME),
 ])
+# ③ 번역 글 속 프로그램 이름 — 원본은 'RustDesk' 를 안쪽 이름(UP-Desk / UP-Desk Pro)으로 바꿔 보여 준다
+#    (예: 기사용 왼쪽 'UAC로 인해 … UP-Desk Pro 를 설치하세요' 칸 · 12/11 주임님 "실행판도 같이") → 보이는 이름으로
+edit("src/lang.rs", [
+    ("                let app_name = crate::get_app_name();\n                if !app_name.contains(\"RustDesk\") {\n",
+     "                let app_name = \"%s\".to_owned();\n                if !app_name.contains(\"RustDesk\") {\n" % NAME),
+])
 print("UPRO-D name patch OK", NAME.encode("unicode_escape").decode("ascii"))  # 영문만 찍는다(윈도우 콘솔 cp1252 · 12/10)
