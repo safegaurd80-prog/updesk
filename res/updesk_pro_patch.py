@@ -1,10 +1,13 @@
-# @LAYER: 도구 | @PORT: 없음(빌드 러너) | @ROLE: UP-Desk Pro(기사용) 빌드 패치 — 우리 서버·열쇠 고정(환경변수)·이름 UP-Desk Pro·파일 속성·전용 폴더·파란 아이콘 · 접속하는 쪽이라 받기 전용/설정 잠금은 넣지 않음 | @KEY: python3 res/updesk_pro_patch.py (updesk-pro.yml 에서만)
+# @LAYER: 도구 | @PORT: 없음(빌드 러너) | @ROLE: UPRO-D(기사) 빌드 패치 — 우리 서버·열쇠 고정(환경변수)·보이는 이름 UPRO-D(기사)(안쪽 이름 UP-Desk Pro 그대로)·파일 속성·전용 폴더·파란 아이콘 · NEXUS 아이디 로그인·원격 자리 · 접속하는 쪽이라 받기 전용/설정 잠금은 넣지 않음 | @KEY: python3 res/updesk_pro_patch.py (updesk-pro.yml 에서만)
 # 2026-11-26 강규진 주임 결정: 기사 PC 는 원본 RustDesk 대신 우리 기사용 판 — 고객용(UP-Desk)과 이름·색·아이콘·파일 이름·폴더로 구분.
 # 고객용 updesk_patch.py 와 따로 둔다(고객용 정책 — 받기 전용·1회용 번호·설정 잠금 — 이 기사용에 섞이면 안 되고, 반대도 마찬가지).
-import os, pathlib, runpy, shutil
+import os, pathlib, re, runpy, shutil
 host = os.environ["UPDESK_RELAY_HOST"].strip()
 key  = os.environ["UPDESK_PUB_KEY"].strip()
 assert host and key and '"' not in host + key, "UPDESK_RELAY_HOST / UPDESK_PUB_KEY 비었거나 따옴표 포함"
+# 기사 계정 로그인 창구(12/09) = 승인 창구와 같은 Cloudflare 문 — https 주소 하나(경로 없음). 비면 빌드를 멈춘다(로그인 없이는 막기 켬에서 연결 불가).
+api = os.environ.get("UPDESK_APPROVAL_URL", "").strip().rstrip("/")
+assert re.fullmatch(r"https://[A-Za-z0-9.-]+", api), "UPDESK_APPROVAL_URL 은 https://호스트 하나여야 함(로그인 주소)"
 
 def edit(path, pairs):
     p = pathlib.Path(path); s = p.read_text(encoding="utf-8")
@@ -23,7 +26,7 @@ edit("libs/hbb_common/src/config.rs", [
     ('RwLock::new("RustDesk".to_owned())', 'RwLock::new("UP-Desk Pro".to_owned())'),
 ])
 
-# ② 정책 — 우리 서버·열쇠만 고정(기사가 4칸 입력 안 함 · 바꿀 수 없음). 기사는 접속하는 쪽이라 나머지 설정은 원본 그대로 둔다.
+# ② 정책 — 우리 서버·열쇠·로그인 주소(api-server · 12/09)만 고정(기사가 4칸 입력 안 함 · 바꿀 수 없음). 기사는 접속하는 쪽이라 나머지 설정은 원본 그대로 둔다.
 BLOCK = '''pub fn load_custom_client() {
     // ── UP-Desk Pro(기사용) 고정: 우리 중계 서버·열쇠만 · 공식 업데이트 확인 끔
     {
@@ -31,7 +34,7 @@ BLOCK = '''pub fn load_custom_client() {
         let key = "__K__";
         let fixed = [
             ("custom-rendezvous-server", host), ("relay-server", host), ("key", key),
-            ("enable-check-update", "N"),
+            ("enable-check-update", "N"), ("api-server", "__A__"),
         ];
         let mut o = config::OVERWRITE_SETTINGS.write().unwrap();
         let mut l = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
@@ -47,20 +50,20 @@ BLOCK = '''pub fn load_custom_client() {
         b.insert("hide-server-settings".to_owned(), "Y".to_owned());
         drop(b);
     }
-'''.replace("__H__", host).replace("__K__", key)
+'''.replace("__H__", host).replace("__K__", key).replace("__A__", api)
 edit("src/common.rs", [("pub fn load_custom_client() {\n", BLOCK)])
 
 # ③ 파일 속성(우클릭 → 속성 → 자세히) — ASCII 만
 edit("flutter/windows/runner/Runner.rc", [
-    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UP-Desk Pro Remote Support" "\\0"'),
-    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UP-Desk-Pro" "\\0"'),
-    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UP-Desk-Pro-64bit.exe" "\\0"'),
-    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UP-Desk Pro" "\\0"'),
+    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(Technician) Remote Support" "\\0"'),
+    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UPRO-D-Tech" "\\0"'),
+    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UPRO-D-Tech-64bit.exe" "\\0"'),
+    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UPRO-D(Technician)" "\\0"'),
 ])
 edit("libs/portable/Cargo.toml", [
-    ('ProductName = "RustDesk"',                   'ProductName = "UP-Desk Pro"'),
-    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UP-Desk-Pro-64bit.exe"'),
-    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UP-Desk Pro Remote Support"'),
+    ('ProductName = "RustDesk"',                   'ProductName = "UPRO-D(Technician)"'),
+    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UPRO-D-Tech-64bit.exe"'),
+    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UPRO-D(Technician) Remote Support"'),
 ])
 # ④ 풀리는 폴더 — 고객용(updesk)·원본(rustdesk)과 다른 자리(같은 PC 에서 서로 덮어쓰지 않게)
 edit("libs/portable/src/main.rs", [
@@ -81,4 +84,10 @@ for src, dsts in {
 runpy.run_path("res/updesk_pro_ui_patch.py")
 # ⑦ 새 PC 승인 — 2026-12-03 강규진 주임: 승인은 NEXUS 「원격지원 승인」 화면에서만. 기사용에는 승인 탭을 붙이지 않는다
 #    (updesk_pro_approval_patch.py·updesk_approval_tab.dart 는 보관만 — 다시 쓰려면 여기서 runpy 두 줄을 되살린다).
-print("UP-Desk Pro patch OK")
+# ⑧ 기사 계정 로그인 — 2026-12-09 강규진 주임(대표님 피드백): 켤 때마다 로그인 · 1분 신호 · 닫으면 로그아웃(12/04 「내 PC 표」 대신)
+runpy.run_path("res/updesk_tech_login_patch.py")
+# ⑨ 원격 자리·대기열·계속 이어가기 — 2026-12-10 강규진 주임(김주하 대표님 회의): 총판·협력사 10자리 · 대기 번호 · 10분 뒤·1분마다 물음
+runpy.run_path("res/updesk_tech_seat_patch.py")
+# ⑩ 보이는 이름 UPRO-D(기사) — 창 제목·알림 영역(안쪽 이름 UP-Desk Pro 는 그대로 · 설치 폴더·서비스 안 바뀜)
+runpy.run_path("res/updesk_name_patch.py", init_globals={"DISPLAY_NAME": "UPRO-D(기사)"})
+print("UPRO-D tech patch OK")  # 기록 글은 영문만(윈도우 빌드 콘솔이 한글을 못 찍어 멈춤 · 12/10)

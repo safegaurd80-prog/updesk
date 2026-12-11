@@ -1,4 +1,4 @@
-# @LAYER: 도구 | @PORT: 없음(빌드 러너) | @ROLE: UP-Desk 고객용 빌드 패치 — 우리 서버·열쇠(환경변수)·이름·정책(받기 전용·1회용 번호·설정 잠금·설치 끔)·파일 속성·아이콘 | @KEY: python3 res/updesk_patch.py (보관함 safegaurd80-prog/updesk 의 res/ 에 둔다)
+# @LAYER: 도구 | @PORT: 없음(빌드 러너) | @ROLE: UPRO-D(고객) 빌드 패치 — 우리 서버·열쇠(환경변수)·보이는 이름·정책(받기 전용·1회용 번호·설정 잠금·설치 끔)·파일 속성·아이콘 · 새 PC 승인 없음(12/10) | @KEY: python3 res/updesk_patch.py (보관함 safegaurd80-prog/updesk 의 res/ 에 둔다)
 # res/updesk_patch.py — UP-Desk 빌드 패치(빌드 러너에서 1회 실행). 값은 환경변수로만 받는다. 이 파일에 값 없음.
 import os, pathlib, shutil
 host = os.environ["UPDESK_RELAY_HOST"].strip()
@@ -61,16 +61,16 @@ edit("src/common.rs", [("pub fn load_custom_client() {\n", BLOCK)])
 
 # ③ 윈도우 파일 속성(우클릭 → 속성 → 자세히) — ASCII 만 쓴다(.rc 인코딩 안전) · 원본 파일 이름에 64bit(이 빌드는 64비트 전용 — 2026-11-24 강규진 주임)
 edit("flutter/windows/runner/Runner.rc", [
-    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UP-Desk Remote Support" "\\0"'),
-    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UP-Desk" "\\0"'),
-    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UP-Desk-64bit.exe" "\\0"'),
-    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UP-Desk" "\\0"'),
+    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(Customer) Remote Support" "\\0"'),
+    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UPRO-D-Customer" "\\0"'),
+    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UPRO-D-Customer-64bit.exe" "\\0"'),
+    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UPRO-D(Customer)" "\\0"'),
 ])
 # ④ 받는 파일(겉포장) 속성 — 손님이 우클릭 → 속성에서 보는 이름(11/19 실기에서 RustDesk 로 나왔던 곳) · 저작권 줄은 그대로(AGPL 표기)
 edit("libs/portable/Cargo.toml", [
-    ('ProductName = "RustDesk"',                   'ProductName = "UP-Desk"'),
-    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UP-Desk-64bit.exe"'),
-    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UP-Desk Remote Support"'),
+    ('ProductName = "RustDesk"',                   'ProductName = "UPRO-D(Customer)"'),
+    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UPRO-D-Customer-64bit.exe"'),
+    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UPRO-D(Customer) Remote Support"'),
 ])
 # ④-1 풀리는 폴더 — %LOCALAPPDATA%\\rustdesk → updesk(2026-11-25 강규진 주임). 공식 RustDesk·옛 판과 같은 자리면 윈도우가 그 자리의 옛 이름·아이콘을 기억해 작업표시줄에 보여 준다
 edit("libs/portable/src/main.rs", [
@@ -93,7 +93,8 @@ runpy.run_path("res/updesk_ui_patch.py")
 runpy.run_path("res/updesk_window_patch.py")
 # ⑧ 키 넣기(Caps Lock 때문에 한글이 낱자로 찍히던 것) — 따로 둔 파일
 runpy.run_path("res/updesk_input_patch.py")
-# ⑨ 새 PC 승인 — 공통 알맹이 + 고객용 안내 칸(따로 둔 파일 · 승인 서버 주소가 비면 지금과 같음)
-runpy.run_path("res/updesk_approval_patch.py")
-runpy.run_path("res/updesk_approval_ui_patch.py")
-print("UP-Desk patch OK")
+# ⑨ 새 PC 승인 — 2026-12-10 강규진 주임(김주하 대표님 회의): 고객용은 받아서 실행하면 바로 사용(승인 없음) → 넣지 않는다.
+#    (updesk_approval_patch.py·updesk_approval_ui_patch.py 는 보관만 — 다시 쓰려면 runpy 두 줄을 되살린다)
+# ⑩ 보이는 이름 UPRO-D(고객) — 창 제목·알림 영역(안쪽 이름은 그대로 · 따로 둔 파일)
+runpy.run_path("res/updesk_name_patch.py", init_globals={"DISPLAY_NAME": "UPRO-D(고객)"})
+print("UPRO-D customer patch OK")  # 기록 글은 영문만(윈도우 빌드 콘솔이 한글을 못 찍어 멈춤 · 12/10)
