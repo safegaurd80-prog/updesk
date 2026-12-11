@@ -115,6 +115,14 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Ensure unzip for flutter-action
+        # The Windows runner image no longer puts unzip on Git Bash's PATH (12/11: "setup.sh: unzip:
+        # command not found" -> Flutter never installed). Install it only when missing.
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+          (Get-Command unzip).Source
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
