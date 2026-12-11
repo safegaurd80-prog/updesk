@@ -341,8 +341,15 @@ jobs:
         # is x64 / ARM64; the produced Package.msi is globbed since its bin/<platform>/ dir varies.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
+          # UPRO-D: the msi must use the binary's APP_NAME ("UP-Desk Pro") so the app sees itself
+          # installed and the service name matches; only the shortcut names show "UPRO-D(기사)".
+          # A copy of the dist is used because the next step still needs ./rustdesk/rustdesk.exe.
+          Copy-Item -Recurse ./rustdesk ./rustdesk-msi
+          Rename-Item ./rustdesk-msi/rustdesk.exe "UP-Desk Pro.exe"
           pushd ./res/msi
-          python preprocess.py --arp -d ../../rustdesk
+          python ../updesk_msi_name.py pre preprocess.py
+          python preprocess.py --arp -d ../../rustdesk-msi --app-name "UP-Desk Pro" -m "UHDPRO"
+          python ../updesk_msi_name.py post Package/Language/Package.en-us.wxl
           nuget restore msi.sln
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
