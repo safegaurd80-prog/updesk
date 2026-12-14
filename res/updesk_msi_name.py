@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 APP = "UP-Desk Pro"          # 프로그램 안쪽 이름(updesk_pro_patch.py 의 APP_NAME) — 설치 폴더·서비스·제어판 이름
-SHOWN = "UPRO-D(기사)"        # 사용자가 보는 아이콘 이름
+SHOWN = "UPRO-D(관리자)"        # 사용자가 보는 아이콘 이름
 SHORTCUTS = {                 # 트레이 시작 아이콘 이름은 그대로(설치판이 그 이름으로 지운다)
     "SC_Client": SHOWN,
     "SC_Client_Desc": SHOWN + " 시작",
@@ -25,7 +25,7 @@ def pre(path):
 
 
 def post(path):
-    """preprocess 가 RustDesk -> UP-Desk Pro 로 바꾼 뒤: 글자표 949 + 아이콘 이름만 UPRO-D(기사)."""
+    """preprocess 가 RustDesk -> UP-Desk Pro 로 바꾼 뒤: 글자표 949 + 아이콘 이름만 UPRO-D(관리자)."""
     p = Path(path)
     t = p.read_text(encoding="utf-8-sig")
     for old, new in (('Codepage="1252"', 'Codepage="949"'),

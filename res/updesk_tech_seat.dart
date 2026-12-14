@@ -63,7 +63,7 @@ Future<void> _keep(Map<String, dynamic> j) async {
 
 void _notice(String text) {
   gFFI.dialogManager.show<void>((setState, close, context) => CustomAlertDialog(
-        title: const Text('UPRO-D(기사)'),
+        title: const Text('UPRO-D(관리자)'),
         content: Text(text),
         actions: [dialogButton('확인', onPressed: () => close())],
         onCancel: () => close(),
@@ -161,7 +161,7 @@ Future<bool> _waitInQueue(Map<String, dynamic> first) async {
       ]);
       actions = [dialogButton('대기 취소', isOutline: true, onPressed: () => close())];
     }
-    return CustomAlertDialog(title: const Text('UPRO-D(기사)'), content: body, actions: actions, onCancel: () => close());
+    return CustomAlertDialog(title: const Text('UPRO-D(관리자)'), content: body, actions: actions, onCancel: () => close());
   }, tag: 'updesk-tech-queue');
   poll?.cancel();
   tick?.cancel();
@@ -217,7 +217,7 @@ class UpdeskTechKeepAlive {
       });
       final left = until.difference(DateTime.now()).inSeconds.clamp(0, 99).toInt();
       return CustomAlertDialog(
-        title: const Text('UPRO-D(기사) · 원격 중'),
+        title: const Text('UPRO-D(관리자) · 원격 중'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('원격을 계속 이어가시겠습니까?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),

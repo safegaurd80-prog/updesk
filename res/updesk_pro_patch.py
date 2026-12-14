@@ -55,15 +55,15 @@ edit("src/common.rs", [("pub fn load_custom_client() {\n", BLOCK)])
 
 # ③ 파일 속성(우클릭 → 속성 → 자세히) — ASCII 만
 edit("flutter/windows/runner/Runner.rc", [
-    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(Technician) Remote Support" "\\0"'),
-    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UPRO-D-Tech" "\\0"'),
-    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UPRO-D-Tech-64bit.exe" "\\0"'),
-    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UPRO-D(Technician)" "\\0"'),
+    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(Manager) Remote Support" "\\0"'),
+    ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UPRO-D-Manager" "\\0"'),
+    ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UPRO-D-Manager-64bit.exe" "\\0"'),
+    ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UPRO-D(Manager)" "\\0"'),
 ])
 edit("libs/portable/Cargo.toml", [
-    ('ProductName = "RustDesk"',                   'ProductName = "UPRO-D(Technician)"'),
-    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UPRO-D-Tech-64bit.exe"'),
-    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UPRO-D(Technician) Remote Support"'),
+    ('ProductName = "RustDesk"',                   'ProductName = "UPRO-D(Manager)"'),
+    ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UPRO-D-Manager-64bit.exe"'),
+    ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UPRO-D(Manager) Remote Support"'),
 ])
 # ④ 풀리는 폴더 — 고객용(updesk)·원본(rustdesk)과 다른 자리(같은 PC 에서 서로 덮어쓰지 않게)
 edit("libs/portable/src/main.rs", [
@@ -89,5 +89,5 @@ runpy.run_path("res/updesk_tech_login_patch.py")
 # ⑨ 원격 자리·대기열·계속 이어가기 — 2026-12-10 강규진 주임(김주하 대표님 회의): 총판·협력사 10자리 · 대기 번호 · 10분 뒤·1분마다 물음
 runpy.run_path("res/updesk_tech_seat_patch.py")
 # ⑩ 보이는 이름 UPRO-D(기사) — 창 제목·알림 영역(안쪽 이름 UP-Desk Pro 는 그대로 · 설치 폴더·서비스 안 바뀜)
-runpy.run_path("res/updesk_name_patch.py", init_globals={"DISPLAY_NAME": "UPRO-D(기사)"})
+runpy.run_path("res/updesk_name_patch.py", init_globals={"DISPLAY_NAME": "UPRO-D(관리자)"})
 print("UPRO-D tech patch OK")  # 기록 글은 영문만(윈도우 빌드 콘솔이 한글을 못 찍어 멈춤 · 12/10)

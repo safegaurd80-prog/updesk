@@ -6,7 +6,7 @@
 import pathlib
 
 NAME = globals().get("DISPLAY_NAME", "")
-assert NAME in ("UPRO-D(고객)", "UPRO-D(기사)"), "DISPLAY_NAME 은 UPRO-D(고객) 또는 UPRO-D(기사)"
+assert NAME in ("UPRO-D(고객)", "UPRO-D(관리자)"), "DISPLAY_NAME 은 UPRO-D(고객) 또는 UPRO-D(관리자)"
 
 
 def edit(path, pairs):
