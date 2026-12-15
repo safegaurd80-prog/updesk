@@ -59,9 +59,10 @@ BLOCK = '''pub fn load_custom_client() {
 '''.replace("__H__", host).replace("__K__", key)
 edit("src/common.rs", [("pub fn load_custom_client() {\n", BLOCK)])
 
-# ③ 윈도우 파일 속성(우클릭 → 속성 → 자세히) — ASCII 만 쓴다(.rc 인코딩 안전) · 원본 파일 이름에 64bit(이 빌드는 64비트 전용 — 2026-11-24 강규진 주임)
+# ③ 윈도우 파일 속성(우클릭 → 속성 → 자세히) · 원본 파일 이름에 64bit(이 빌드는 64비트 전용 — 2026-11-24 강규진 주임)
+#    설명만 한글 「UPRO-D(고객)」(12/15 강규진 주임 — 작업표시줄 오른쪽 클릭 메뉴가 이 칸을 보여 준다 · Runner.rc 는 #pragma code_page(65001))
 edit("flutter/windows/runner/Runner.rc", [
-    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(Customer) Remote Support" "\\0"'),
+    ('VALUE "FileDescription", "RustDesk Remote Desktop" "\\0"', 'VALUE "FileDescription", "UPRO-D(고객)" "\\0"'),
     ('VALUE "InternalName", "rustdesk" "\\0"',                   'VALUE "InternalName", "UPRO-D-Customer" "\\0"'),
     ('VALUE "OriginalFilename", "rustdesk.exe" "\\0"',           'VALUE "OriginalFilename", "UPRO-D-Customer-64bit.exe" "\\0"'),
     ('VALUE "ProductName", "RustDesk" "\\0"',                    'VALUE "ProductName", "UPRO-D(Customer)" "\\0"'),
@@ -72,9 +73,10 @@ edit("libs/portable/Cargo.toml", [
     ('OriginalFilename = "rustdesk.exe"',          'OriginalFilename = "UPRO-D-Customer-64bit.exe"'),
     ('FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "UPRO-D(Customer) Remote Support"'),
 ])
-# ④-1 풀리는 폴더 — %LOCALAPPDATA%\\rustdesk → updesk(2026-11-25 강규진 주임). 공식 RustDesk·옛 판과 같은 자리면 윈도우가 그 자리의 옛 이름·아이콘을 기억해 작업표시줄에 보여 준다
+# ④-1 풀리는 폴더 — %LOCALAPPDATA%\\rustdesk → updesk(2026-11-25) → upro-d(2026-12-15 강규진 주임). 같은 자리면 윈도우가 그 자리의 옛 이름(UP-Desk Remote Support)을
+#      기억해 작업표시줄에 보여 준다 · 원격 번호·설정은 %APPDATA%\\UP-Desk 라 안 바뀜
 edit("libs/portable/src/main.rs", [
-    ("dir.join(app_dir_name(&reader.exe))", 'dir.join(app_dir_name(&reader.exe).replace("rustdesk", "updesk"))'),
+    ("dir.join(app_dir_name(&reader.exe))", 'dir.join(app_dir_name(&reader.exe).replace("rustdesk", "upro-d"))'),
 ])
 
 # ⑤ 아이콘 — res/updesk/ 의 우리 아이콘으로 덮는다(원본 파일은 저장소에서 안 바꿈 → 공식 동기화 때 충돌 없음)
