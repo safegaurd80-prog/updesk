@@ -3,8 +3,8 @@
 import sys
 from pathlib import Path
 
-APP = "UP-Desk Pro"          # 프로그램 안쪽 이름(updesk_pro_patch.py 의 APP_NAME) — 설치 폴더·서비스·제어판 이름
-SHOWN = "UPRO-D(관리자)"        # 사용자가 보는 아이콘 이름
+APP = "UP-Desk Pro"          # 프로그램 안쪽 이름(updesk_pro_patch.py 의 APP_NAME) — 설치 폴더·서비스·설정 파일 이름
+SHOWN = "UPRO-D(관리자)"        # 사용자가 보는 이름 — 아이콘·제어판 목록·설치 창 제목
 SHORTCUTS = {                 # 트레이 시작 아이콘 이름은 그대로(설치판이 그 이름으로 지운다)
     "SC_Client": SHOWN,
     "SC_Client_Desc": SHOWN + " 시작",
@@ -49,7 +49,19 @@ def post(path):
     head = '<Package Name="$(var.Product)" '
     if s.count(head) != 1 or "Codepage=" in s[s.index(head):s.index(">", s.index(head))]:
         raise SystemExit("post: Package element not found once or already has Codepage")
-    w.write_text(s.replace(head, head + 'Codepage="949" ', 1), encoding="utf-8-sig")
+    # 제어판 목록·설치 창 제목 = 보이는 이름(12/15 강규진 주임) — 설치 폴더·서비스·설정 파일은 $(var.Product) 그대로라 원격 번호 안 바뀜
+    w.write_text(s.replace(head, '<Package Name="%s" Codepage="949" ' % SHOWN, 1), encoding="utf-8-sig")
+    # 원격 프린터는 [ProductName] 으로 이름을 짓는데 프로그램은 안쪽 이름으로 찾는다 → 안쪽 이름으로 고정
+    c = p.parents[1] / "Components" / "RustDesk.wxs"
+    r = c.read_text(encoding="utf-8-sig")
+    for old, new in (('Value="[ProductName]|[INSTALLFOLDER_INNER]"', 'Value="$(var.Product)|[INSTALLFOLDER_INNER]"'),
+                     ('Property="UninstallPrinter" Value="[ProductName]"', 'Property="UninstallPrinter" Value="$(var.Product)"')):
+        if r.count(old) != 1:
+            raise SystemExit("post: printer param not found once: " + old)
+        r = r.replace(old, new)
+    if "[ProductName]" in r:
+        raise SystemExit("post: [ProductName] still used in RustDesk.wxs")
+    c.write_text(r, encoding="utf-8-sig")
     print("msi name post OK")
 
 
