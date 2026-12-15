@@ -93,6 +93,8 @@ runpy.run_path("res/updesk_ui_patch.py")
 runpy.run_path("res/updesk_window_patch.py")
 # ⑧ 키 넣기(Caps Lock 때문에 한글이 낱자로 찍히던 것) — 따로 둔 파일
 runpy.run_path("res/updesk_input_patch.py")
+# ⑧-1 글씨체 나눔고딕 — 2026-12-15 강규진 주임 "고객용도 관리자용처럼": 제목 = 아주 굵게 · 나머지 = 굵게 (64비트만 · 32비트는 옛 화면 엔진이라 글씨 파일을 못 넣음)
+runpy.run_path("res/updesk_font_patch.py")
 # ⑨ 새 PC 승인 — 2026-12-10 강규진 주임(김주하 대표님 회의): 고객용은 받아서 실행하면 바로 사용(승인 없음) → 넣지 않는다.
 #    (updesk_approval_patch.py·updesk_approval_ui_patch.py 는 보관만 — 다시 쓰려면 runpy 두 줄을 되살린다)
 # ⑩ 보이는 이름 UPRO-D(고객) — 창 제목·알림 영역(안쪽 이름은 그대로 · 따로 둔 파일)
