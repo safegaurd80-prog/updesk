@@ -158,7 +158,10 @@ async fn cached_row(path: &str, hash: &str) -> Result<Option<Row6>, String> {
 }
 
 async fn lookup(path: &str, hash: &str) -> Result<Option<Row6>, sqlx::Error> {
+    // sqlx 는 열 때마다 journal_mode=WAL 로 바꾸려 해서 읽기 전용이면 "attempt to write a readonly database"(12/16 시험 12).
+    // 승인 창구(파이썬 sqlite3) 목록은 DELETE 일지라 같은 값을 주면 아무것도 안 쓴다 — 창구를 WAL 로 바꾸면 여기도 같이 바꾼다.
     let mut opt = SqliteConnectOptions::from_str(&format!("sqlite://{}?mode=ro", path))?
+        .journal_mode(sqlx::sqlite::SqliteJournalMode::Delete)
         .busy_timeout(Duration::from_secs(2));
     opt.disable_statement_logging();
     let mut conn = SqliteConnection::connect_with(&opt).await?;
@@ -226,7 +229,10 @@ mod tests {
         let path = dir.join("a.sqlite3").to_str().unwrap().to_owned();
         let rt = hbb_common::tokio::runtime::Runtime::new().unwrap();
         rt.block_on(async {
-            let opt = SqliteConnectOptions::from_str(&format!("sqlite://{}?mode=rwc", path)).unwrap();
+            // 진짜 목록은 승인 창구(파이썬 sqlite3)가 만든다 = 기본 DELETE 일지. sqlx 기본(WAL)으로 만들면 읽기 오류를 못 잡는다(12/16 시험 12).
+            let opt = SqliteConnectOptions::from_str(&format!("sqlite://{}?mode=rwc", path))
+                .unwrap()
+                .journal_mode(sqlx::sqlite::SqliteJournalMode::Delete);
             let mut c = SqliteConnection::connect_with(&opt).await.unwrap();
             for q in [
                 // 칸 = approval/tech_account_repo.py · tech_seat_repo.py SCHEMA 와 같게
