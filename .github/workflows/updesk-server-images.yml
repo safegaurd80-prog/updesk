@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm uhdpro/updesk-hbbs:approval-1 hbbs --help | head -5
-          docker run --rm uhdpro/updesk-approval:1 python -c "import approval_api, approval_admin; print('approval ok')"
+          docker run --rm uhdpro/updesk-approval:1 python -c "import approval_api, approval_admin, tech_login_http, tech_seat_service, nexus_verify_client; print('approval ok')"
 
       - name: Save images
         run: |
