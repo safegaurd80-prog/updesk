@@ -1,4 +1,4 @@
-// @LAYER: 화면(UPRO-D(기사) 안) | @PORT: 없음(→ 승인 창구 /api/updesk/seat/*) | @ROLE: 원격 자리 — [연결] 전에 자리 빌리기 · 다 차면 「대기 N」 창(5초마다 묻기 · 닫으면 빠짐) · 차례가 오면 "원격 연결이 가능합니다. 연결하시겠습니까?"(3분 · 남은 시간) · 한 계정 원격 1대 · 원격 창(remote_page)에서 계속 이어가기 묻기(10분 뒤·1분마다·10초) · 원격 끝나면 자리 반납 | @KEY: updeskTechSeat(isRemote) / UpdeskTechKeepAlive / updeskTechSeatRelease()
+// @LAYER: 화면(UPRO-D(기사) 안) | @PORT: 없음(→ 승인 창구 /api/updesk/seat/*) | @ROLE: 원격 자리 — [연결] 전에 자리 빌리기 · 다 차면 「대기 N」 창(5초마다 묻기 · 닫으면 빠짐) · 차례가 오면 "원격 연결이 가능합니다. 연결하시겠습니까?"(3분 · 남은 시간) · 한 계정 원격 1대 · 원격 창(remote_page)에서 계속 이어가기 묻기(화면이 뜬 뒤 15분(서버 값)·1분마다·10초) · 원격 끝나면 자리 반납 | @KEY: updeskTechSeat(isRemote) / UpdeskTechKeepAlive / updeskTechSeatRelease()
 // 2026-12-10 강규진 주임(김주하 대표님 회의) — 결정 = docs/HANDOVER/결정_UPRO-D_다시구현_20261210.md (UHDPRO-AI-SERVER) ·
 // 그림 = docs/preview/nexus_UPRO-D_다시구현_스케치_20261210.html 4번. 판단(몇 자리·몇 분)은 서버가 하고, 여기는 보여 주고 묻기만 한다.
 // 증표는 원본처럼 이 PC 설정(access_token)에만 두고 기록·화면에 내보내지 않는다. 고객용 빌드에는 넣지 않는다(updesk_pro_patch 에서만).
@@ -177,20 +177,43 @@ Future<void> updeskTechSeatRelease() async {
   if (!admin) await _seatCall('release');
 }
 
-/// 원격 창 안 계속 이어가기 — 연결 ask_first 초 뒤 "원격을 계속 이어가시겠습니까?"(answer 초) → [승인]이면 ask_every 초 뒤 또.
+/// 원격 창 안 계속 이어가기 — 화면이 뜨고 ask_first 초 뒤 "원격을 계속 이어가시겠습니까?"(answer 초) → [승인]이면 ask_every 초 뒤 또.
 /// 무응답·[끝내기]·서버가 자리를 이미 회수(gone) = 원격을 닫는다(닫히면 remote_page 가 자리 반납). 관리자는 묻지 않는다.
 class UpdeskTechKeepAlive {
-  UpdeskTechKeepAlive(this.dialogManager, this.peerId);
+  UpdeskTechKeepAlive(this.dialogManager, this.peerId, this._waitingFirstImage);
   final OverlayDialogManager dialogManager;
   final String peerId;
+  final bool Function() _waitingFirstImage; // 원격 화면이 아직 안 떴으면 참
   Timer? _next;
   bool _closed = false;
 
+  /// 처음 묻는 시각은 원격 화면이 뜬 뒤부터 센다(12/22 강규진 주임 — 창이 열리고 비밀번호 넣는 시간은 빼고).
+  /// 화면이 connect_grace 초 안에 안 떠도 그때부터는 센다 — 서버는 그만큼만 자리를 더 기다린다.
+  /// 옛 승인 창구(connect_grace 없음)면 예전처럼 창이 열릴 때부터 센다.
   void start() {
     final s = _seatInfo();
     if (s.isEmpty || s['admin'] != null) return;
     final first = s['ask_first'] is int ? s['ask_first'] as int : 600;
-    _next = Timer(Duration(seconds: first), _ask);
+    final grace = s['connect_grace'] is int ? s['connect_grace'] as int : 0;
+    void arm() {
+      if (!_closed) _next = Timer(Duration(seconds: first), _ask);
+    }
+
+    if (grace <= 0 || !_waitingFirstImage()) {
+      arm();
+      return;
+    }
+    final began = DateTime.now();
+    _next = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_closed) {
+        t.cancel();
+        return;
+      }
+      if (!_waitingFirstImage() || DateTime.now().difference(began).inSeconds >= grace) {
+        t.cancel();
+        arm();
+      }
+    });
   }
 
   void stop() {

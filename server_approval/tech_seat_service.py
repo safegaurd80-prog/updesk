@@ -21,6 +21,7 @@ ASK_FIRST = 900      # 원격 연결 뒤 처음 "계속 이어가시겠습니까
 ASK_EVERY = 60       # [승인] 뒤 다음 물음까지(1분)
 ANSWER = 10          # 물음에 답할 시간(10초) — 지나면 프로그램이 원격을 끝내고 자리를 반납한다
 SLACK = 20           # 서버가 자리를 회수하기 전 네트워크 여유(프로그램이 반납을 못 보낸 경우에만 쓰임)
+CONNECT_GRACE = 120  # 15분은 원격 화면이 뜬 뒤부터 센다(12/22 강규진 주임) — 화면이 이보다 늦게 떠도 이 시각부터는 센다
 QUEUE_ALIVE = 30     # 대기 중 프로그램은 5초마다 묻는다 — 30초 넘게 안 물으면(창 닫음·PC 꺼짐) 대기에서 뺀다
 
 
@@ -37,7 +38,7 @@ class TechSeats:
     def __init__(self, repo, accounts):
         self.repo, self.accounts = repo, accounts
         self.p = {"seats": _seats(), "offer": OFFER, "queue_alive": QUEUE_ALIVE, "alive": ALIVE,
-                  "first": ASK_FIRST + ANSWER + SLACK}
+                  "first": ASK_FIRST + CONNECT_GRACE + ANSWER + SLACK}
 
     def _who(self, token, now):
         """(회원 dict, 증표 해시) 또는 (None, 401 답)."""
@@ -53,7 +54,7 @@ class TechSeats:
         elif st == "offered":
             out["left"] = val
         elif st == "granted":
-            out.update(ask_first=ASK_FIRST, ask_every=ASK_EVERY, answer=ANSWER)
+            out.update(ask_first=ASK_FIRST, ask_every=ASK_EVERY, answer=ANSWER, connect_grace=CONNECT_GRACE)
         elif st == "busy":
             out["error"] = "이미 원격 중입니다. 지금 원격을 끝낸 뒤 연결해 주세요."
         return out

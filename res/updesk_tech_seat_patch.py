@@ -31,7 +31,8 @@ edit("flutter/lib/desktop/pages/remote_page.dart", [
     ("  late FFI _ffi;\n", "  late FFI _ffi;\n  UpdeskTechKeepAlive? _updeskKeep;\n"),
     ("    Get.put<FFI>(_ffi, tag: widget.id);\n",
      "    Get.put<FFI>(_ffi, tag: widget.id);\n"
-     "    _updeskKeep = UpdeskTechKeepAlive(_ffi.dialogManager, widget.id)..start();\n"),
+     "    _updeskKeep = UpdeskTechKeepAlive(_ffi.dialogManager, widget.id,\n"
+     "        () => _ffi.ffiModel.waitForFirstImage.isTrue)..start();\n"),
     ("    final closeSession = closeSessionOnDispose.remove(widget.id) ?? true;\n",
      "    final closeSession = closeSessionOnDispose.remove(widget.id) ?? true;\n"
      "    _updeskKeep?.stop();\n"
