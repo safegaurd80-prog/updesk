@@ -8,11 +8,13 @@ import re
 import urllib.error
 import urllib.request
 
-TIMEOUT = 3
+TIMEOUT = 6   # 12/23 — NEXUS 가 처음 로그인 때 등록증을 최대 2초 읽는다(bcrypt 포함 여유)
 KINDS = ("admin", "partner", "none")
 STATUSES = ("active", "pending", "suspended", "rejected")
 _URL_RE = re.compile(r"^http://[A-Za-z0-9.-]{1,64}(:[0-9]{2,5})?/internal/updesk/verify$")
 _NAME_MAX = 60
+_COMPANY_RE = re.compile(r"^[0-9a-f]{16}$")   # 사업자번호 해시 앞 16자(번호 자체는 오지 않는다)
+BIZ_STATES = ("ok", "manual", "reading", "unreadable", "no_file", "")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -27,7 +29,7 @@ class NexusVerify:
         self._open = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({})).open
 
     def verify(self, username, password):
-        """{"ok": True, "member_id", "username", "name", "kind", "status"} · {"ok": False}(틀림) · None(못 물음)."""
+        """{"ok": True, "member_id", "username", "name", "kind", "status", "company", "biz"} · {"ok": False}(틀림) · None(못 물음)."""
         if not self.ok:
             return None
         data = json.dumps({"username": username, "password": password}).encode("utf-8")
@@ -54,5 +56,11 @@ def _clean(out):
     if not (isinstance(mid, int) and not isinstance(mid, bool) and mid > 0 and isinstance(user, str)
             and 0 < len(user) <= _NAME_MAX and isinstance(name, str) and kind in KINDS and status in STATUSES):
         return None
+    company, biz = out.get("company"), out.get("biz", "")
+    if company is not None and not (isinstance(company, str) and _COMPANY_RE.match(company)):
+        return None
+    if biz not in BIZ_STATES:
+        return None
     name = "".join(ch for ch in name if ch.isprintable() and ch not in "<>")[:_NAME_MAX]
-    return {"ok": True, "member_id": mid, "username": user, "name": name, "kind": kind, "status": status}
+    return {"ok": True, "member_id": mid, "username": user, "name": name, "kind": kind, "status": status,
+            "company": company or "", "biz": biz}

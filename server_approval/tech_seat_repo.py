@@ -85,12 +85,18 @@ class TechSeatRepo:
         return "queued", self._position(c, member_id)
 
     # ── 기사 프로그램 ──
-    def acquire(self, member_id, token_hash, now, p):
-        """[연결] — (상태, 값). granted(자리 받음) · busy(이 계정이 이미 원격 중) · offered(남은 초) · queued(대기 번호)."""
+    def acquire(self, member_id, token_hash, now, p, company=""):
+        """[연결] — (상태, 값). granted(자리 받음) · busy(이 계정이 이미 원격 중) · offered(남은 초) · queued(대기 번호) ·
+        company_busy / company_wait(같은 회사 열쇠의 다른 아이디가 원격 중 / 대기 중 — 12/23 회사당 1명)."""
         with self._tx() as c:
             self._sweep(c, now, p)
             if c.execute("select 1 from tech_seat where member_id = ?", (member_id,)).fetchone():
                 return "busy", 0
+            if company:
+                for t, st in (("tech_seat", "company_busy"), ("tech_queue", "company_wait")):
+                    if c.execute("select 1 from " + t + " x join tech_member m on m.member_id = x.member_id "
+                                 "where m.company = ? and x.member_id <> ?", (company, member_id)).fetchone():
+                        return st, 0
             if c.execute("select 1 from tech_queue where member_id = ?", (member_id,)).fetchone():
                 c.execute("update tech_queue set token_hash = ?, last_poll = ? where member_id = ?",
                           (token_hash, now, member_id))

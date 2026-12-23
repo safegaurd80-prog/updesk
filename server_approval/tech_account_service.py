@@ -35,6 +35,7 @@ MSG = {
     "not_partner": "관리자용은 사업자등록증을 낸 총판·대리점·협력점 회원만 쓸 수 있습니다.",
     "expired": "사용 기간이 끝났습니다. 본사에 연장 요청이 접수되었습니다. 승인되면 다시 로그인해 주세요.",
     "refused": "연장 요청이 승인되지 않았습니다. UHDPRO 본사로 문의해 주세요.",
+    "biz_check": "사업자등록증 확인 중입니다. 본사 확인 후 사용할 수 있습니다.",
     "unavailable": "지금 로그인을 확인할 수 없습니다. 잠시 뒤 다시 해 주세요.",
     "request": "로그인 요청이 올바르지 않습니다. 프로그램을 다시 켜 주세요.",
     "session": "로그인이 끝났습니다. 다시 로그인해 주세요.",
@@ -98,7 +99,11 @@ class TechAccounts:
             return 200, {"error": MSG[v["status"]]}
         if v["kind"] not in ("admin", "partner"):
             return 200, {"error": MSG["not_partner"]}
-        self.repo.upsert(v["member_id"], v["username"], v["name"], v["kind"], now)
+        company = v.get("company", "") if v["kind"] == "partner" else ""
+        self.repo.upsert(v["member_id"], v["username"], v["name"], v["kind"], now, company)
+        if v["kind"] == "partner" and not company:
+            # 12/23 강규진 주임 — 사업자번호를 못 읽은 협력사는 확인될 때까지 관리자용 막기(흐린 사진으로 회사당 1명 빠져나가기 방지)
+            return 200, {"error": MSG["biz_check"]}
         member = self.repo.get(v["member_id"])
         if expired(member, now):
             self.repo.ask_renew(member["member_id"], now)
@@ -152,7 +157,7 @@ class TechAccounts:
             out.append({"member_id": m["member_id"], "username": m["username"], "name": m["name"], "kind": m["kind"],
                         "first_remote_at": m["first_remote_at"], "expires_at": m["expires_at"],
                         "renew_req_at": m["renew_req_at"], "renewed_at": m["renewed_at"], "renewed_by": m["renewed_by"],
-                        "last_login_at": m["last_login_at"], "state": st})
+                        "last_login_at": m["last_login_at"], "company": m.get("company") or "", "state": st})
         return out
 
     def admin_renew(self, member_id, by, now):

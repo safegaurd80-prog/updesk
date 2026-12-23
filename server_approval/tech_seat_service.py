@@ -25,6 +25,12 @@ CONNECT_GRACE = 120  # 15분은 원격 화면이 뜬 뒤부터 센다(12/22 강�
 QUEUE_ALIVE = 30     # 대기 중 프로그램은 5초마다 묻는다 — 30초 넘게 안 물으면(창 닫음·PC 꺼짐) 대기에서 뺀다
 
 
+COMPANY_MSG = {   # 12/23 강규진 주임 — 같은 사업자번호(회사)는 동시에 1명만 · 누가 쓰는지는 알려 주지 않는다
+    "company_busy": "같은 회사의 다른 아이디가 원격 중입니다. 그 원격이 끝난 뒤 연결해 주세요.",
+    "company_wait": "같은 회사의 다른 아이디가 원격 순서를 기다리는 중입니다. 그 원격이 끝난 뒤 연결해 주세요.",
+}
+
+
 def _seats():
     """시험 때만 자리 수를 낮춘다(예: UPDESK_TECH_SEATS=2) · 1~100 밖이면 기본값."""
     try:
@@ -57,6 +63,8 @@ class TechSeats:
             out.update(ask_first=ASK_FIRST, ask_every=ASK_EVERY, answer=ANSWER, connect_grace=CONNECT_GRACE)
         elif st == "busy":
             out["error"] = "이미 원격 중입니다. 지금 원격을 끝낸 뒤 연결해 주세요."
+        elif st in COMPANY_MSG:   # 관리자용 프로그램은 busy 의 글을 그대로 보여 준다(새 판 불필요)
+            out = {"state": "busy", "error": COMPANY_MSG[st]}
         return out
 
     def _granted(self, member, now):
@@ -75,7 +83,7 @@ class TechSeats:
             return 200, {"state": "ok"}
         mid = member["member_id"]
         if path == "acquire":
-            st, val = self.repo.acquire(mid, th, now, self.p)
+            st, val = self.repo.acquire(mid, th, now, self.p, member.get("company") or "")
         elif path == "state":
             st, val = self.repo.poll(mid, th, now, self.p)
         elif path == "accept":

@@ -14,7 +14,7 @@ create table if not exists tech_member(
   kind text not null, first_remote_at integer not null default 0, expires_at integer not null default 0,
   renew_state text not null default '', renew_req_at integer not null default 0,
   renewed_at integer not null default 0, renewed_by text not null default '',
-  last_login_at integer not null default 0);
+  last_login_at integer not null default 0, company text not null default '');
 create table if not exists tech_lock(
   username text primary key, fail_count integer not null default 0, locked_until integer not null default 0);
 create table if not exists tech_session(
@@ -42,6 +42,9 @@ class TechAccountRepo:
     def init(self):
         with self._c() as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("pragma table_info(tech_member)")}
+            if "company" not in cols:   # 12/23 이전 파일 — 회사 열쇠 칸(사업자번호 해시 · 번호 자체 아님) 더하기
+                c.execute("alter table tech_member add column company text not null default ''")
 
     # ── 비밀번호 틀림 잠금(아이디별 · 소문자) ──
     def locked_until(self, username):
@@ -74,13 +77,14 @@ class TechAccountRepo:
             r = c.execute("select * from tech_member where member_id = ?", (member_id,)).fetchone()
         return dict(r) if r else None
 
-    def upsert(self, member_id, username, name, kind, now):
-        """로그인 성공 때 — NEXUS 가 알려 준 아이디·이름·종류를 새로 적는다(기간 칸은 그대로)."""
+    def upsert(self, member_id, username, name, kind, now, company=""):
+        """로그인 성공 때 — NEXUS 가 알려 준 아이디·이름·종류·회사 열쇠를 새로 적는다(기간 칸은 그대로)."""
         with self._c() as c:
-            c.execute("insert into tech_member(member_id, username, name, kind, last_login_at) values (?, ?, ?, ?, ?) "
+            c.execute("insert into tech_member(member_id, username, name, kind, last_login_at, company) "
+                      "values (?, ?, ?, ?, ?, ?) "
                       "on conflict(member_id) do update set username = excluded.username, name = excluded.name, "
-                      "kind = excluded.kind, last_login_at = excluded.last_login_at",
-                      (member_id, username, name, kind, now))
+                      "kind = excluded.kind, last_login_at = excluded.last_login_at, company = excluded.company",
+                      (member_id, username, name, kind, now, company or ""))
 
     def start_period(self, member_id, now, expires_at):
         """첫 원격 — 처음 한 번만 적힌다(두 번 불러도 처음 값 그대로)."""
@@ -110,7 +114,7 @@ class TechAccountRepo:
         with self._c() as c:
             return [dict(r) for r in c.execute(
                 "select member_id, username, name, kind, first_remote_at, expires_at, renew_state, renew_req_at, "
-                "renewed_at, renewed_by, last_login_at from tech_member order by username")]
+                "renewed_at, renewed_by, last_login_at, company from tech_member order by username")]
 
     # ── 로그인 ──
     def login(self, member_id, kind, pc_id, token_hash, now, alive):
