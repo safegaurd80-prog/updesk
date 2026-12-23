@@ -28,7 +28,7 @@ edit("flutter/lib/common.dart", [
      "      primary: accent,\n      secondary: accent,\n      background: Color(0xFF141517),"),
 ])
 
-# ② 제목줄 — 검정 바탕 + 아이콘 · UHDPRO(빨강) | UP-Desk(흰색) · 창 단추는 밝은 회색
+# ② 제목줄 — 검정 바탕 + 아이콘 · UHDPRO(빨강) | UPRO-D(고객)(흰색 · 12/10 이름) · 창 단추는 밝은 회색
 edit("flutter/lib/desktop/widgets/tabbar_widget.dart", [
     ("child: _buildBar(),",
      f"child: ColoredBox(color: {DARK} ? const Color(0xFF1D1E21) : const Color(0xFF111111), child: _buildBar()),"),
@@ -49,7 +49,7 @@ edit("flutter/lib/desktop/widgets/tabbar_widget.dart", [
                                   style: TextStyle(
                                       fontSize: 13, color: Color(0x88FFFFFF)))
                               .marginOnly(left: 6, right: 6),
-                          const Text("UP-Desk",
+                          const Text("UPRO-D(고객)",
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
