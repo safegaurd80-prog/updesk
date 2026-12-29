@@ -128,4 +128,7 @@ menu#config-options > div.separator { display: none; }
 menu#config-options > li#allow-darktheme.line-through { text-decoration-line: none; color: color(text); }
 '''.replace("__CLOSE__", CLOSE_WHITE)
 p = pathlib.Path("src/ui/index.css"); p.write_text(p.read_text(encoding="utf-8") + CSS, encoding="utf-8")
+# ID만 연결 — 32비트 화면의 비밀번호 칸 숨김(12/29 · 따로 둔 파일)
+import runpy
+runpy.run_path("res/updesk_idonly_patch.py", init_globals={"PART": "sciter"})
 print("UP-Desk sciter patch OK")
