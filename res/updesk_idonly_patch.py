@@ -35,8 +35,8 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
     final fg = Theme.of(context).textTheme.titleLarge?.color;
     Widget step(String n, String t) => Row(children: [
           Container(
-              width: 20,
-              height: 20,
+              width: 22,
+              height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                   color: isDark ? MyTheme.accent : const Color(0xFF111111),
@@ -44,16 +44,16 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
               child: Text(n,
                   style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w800))),
           const SizedBox(width: 8),
-          Expanded(child: Text(t, style: TextStyle(fontSize: 13, color: fg))),
+          Expanded(child: Text(t, style: TextStyle(fontSize: 14, color: fg))),
         ]).marginOnly(bottom: 7);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 4),
       child: Column(children: [
         Text('__LABEL__',
-            style: TextStyle(fontSize: 13, color: fg?.withOpacity(0.55))),
+            style: TextStyle(fontSize: 14, color: fg?.withOpacity(0.55))),
         GestureDetector(
           onDoubleTap: () {
             Clipboard.setData(ClipboardData(text: model.serverId.text));
@@ -65,11 +65,11 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
                 fit: BoxFit.scaleDown,
                 child: Text(v.text,
                     style: TextStyle(
-                        fontSize: 38, fontWeight: FontWeight.w900, color: fg))),
+                        fontSize: 44, fontWeight: FontWeight.w900, color: fg))),
           ),
         ),
         Container(
-            width: 44,
+            width: 50,
             height: 4,
             margin: const EdgeInsets.only(top: 8, bottom: 16),
             decoration: BoxDecoration(
@@ -85,7 +85,8 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
   Widget buildUprodIntro() {
     if (!_uprodIntroTimer) {
       _uprodIntroTimer = true;
-      Future.delayed(const Duration(milliseconds: 6000), () {
+      // 안전장치: 그림이 끝까지 안 가도 20초 뒤엔 연결 ID 화면으로(시계로 자르지 않고 아래 마지막 장면 기준으로 닫음)
+      Future.delayed(const Duration(milliseconds: 20000), () {
         if (mounted && _uprodIntroOn) setState(() => _uprodIntroOn = false);
       });
     }
@@ -94,7 +95,15 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
       child: Stack(fit: StackFit.expand, children: [
         Image.asset('assets/upro_intro.webp',
             fit: BoxFit.cover,
-            gaplessPlayback: true, errorBuilder: (_, __, ___) {
+            gaplessPlayback: true, frameBuilder: (_, child, frame, __) {
+          // 마지막 장면(106장 중 106번째 = 'WELCOME TO UHDPRO.AI')이 실제로 화면에 나온 뒤 2초 보여 주고 닫음 — PC가 느려도 잘리지 않게
+          if (frame == 105) {
+            Future.delayed(const Duration(milliseconds: 2000), () {
+              if (mounted && _uprodIntroOn) setState(() => _uprodIntroOn = false);
+            });
+          }
+          return child;
+        }, errorBuilder: (_, __, ___) {
           // 그림을 못 읽으면 바로 연결 ID 화면으로(검은 화면에 묶어 두지 않음)
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _uprodIntroOn) setState(() => _uprodIntroOn = false);
@@ -187,7 +196,7 @@ if PART == "main":
         ("              Icons.more_vert_outlined,", "              Icons.settings_outlined,"),
         ("      return buildUpdeskSupportCard();\n", "      return buildUprodSupportBar();\n"),
         ("  buildRightPane(BuildContext context) {\n", HERO + "  buildRightPane(BuildContext context) {\n"),
-        # 시작 효과 — 왼쪽 창 위에 덮었다가 6초 뒤(또는 건너뛰기) 걷힘
+        # 시작 효과 — 왼쪽 창 위에 덮었다가 마지막 장면이 나오고 2초 뒤(또는 건너뛰기) 걷힘
         ("  final _leftPaneScrollController = ScrollController();\n",
          "  final _leftPaneScrollController = ScrollController();\n"
          "  bool _uprodIntroOn = true; // UPRO-D(고객) 시작 효과(12/30)\n"
@@ -196,7 +205,14 @@ if PART == "main":
          "            if (_uprodIntroOn) Positioned.fill(child: buildUprodIntro()),\n"
          "            if (isOutgoingOnly)\n              Positioned(\n                bottom: 6,\n"),
     ])
-    # 시작 효과 그림(res/updesk/upro_intro.webp · 435×540 · 20장/초 · 약 6초 · 한 번 재생) → 앱 그림 폴더
+    # ⑥ 창 크기 조금 크게(12/30 강규진 주임 "지금보다 조금 더 크게") — 폭 280 → 320 · 높이는 내용 따라 자동(_updateWindowSize)
+    edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
+        ("        width: isIncomingOnly ? 280.0 : 200.0,\n", "        width: isIncomingOnly ? 320.0 : 200.0,\n")])
+    edit("flutter/lib/common.dart", [("var imcomingOnlyHomeSize = Size(280, 300);", "var imcomingOnlyHomeSize = Size(320, 340);")])
+    # 시작 효과 그림(res/updesk/upro_intro.webp · 435×540 · 106장 · 약 6초 · 한 번 재생) → 앱 그림 폴더
+    # 화면 코드가 '105번째(마지막) 장면'을 보고 닫으므로, 그림을 바꿔 장 수가 달라지면 여기서 빌드를 멈춘다
+    _n = open("res/updesk/upro_intro.webp", "rb").read().count(b"ANMF")
+    assert _n == 106, f"upro_intro.webp 장 수 {_n} != 106 — 화면 코드의 frame == 105 도 같이 고칠 것"
     shutil.copyfile("res/updesk/upro_intro.webp", "flutter/assets/upro_intro.webp"); print("asset upro_intro.webp")
     print("UPRO-D id-only patch OK")
 elif PART == "sciter":
