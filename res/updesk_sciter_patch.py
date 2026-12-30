@@ -131,4 +131,6 @@ p = pathlib.Path("src/ui/index.css"); p.write_text(p.read_text(encoding="utf-8")
 # ID만 연결 — 32비트 화면의 비밀번호 칸 숨김(12/29 · 따로 둔 파일)
 import runpy
 runpy.run_path("res/updesk_idonly_patch.py", init_globals={"PART": "sciter"})
+# 첫 화면 새 모양(64비트 test-8 과 같게 · 시작 효과 없음 · 12/30 · 따로 둔 파일)
+runpy.run_path("res/updesk_sciter_hero_patch.py")
 print("UP-Desk sciter patch OK")
