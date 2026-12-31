@@ -39,6 +39,31 @@ edit("src/ui/index.tis", [
      "                {incoming_only ? <span .link #open-settings /> : \"\"}\n"),
 ])
 
+# 톱니바퀴 메뉴 항목 누름 처리(12/31 주임님 "메뉴는 열리는데 클릭해도 동작이 안 돼") — 옛 화면 도구는 메뉴 누름 신호를
+# 메뉴를 연 단추(#open-settings) 쪽으로 보내서 원래 처리하던 ID 상자 안 메뉴(MyIdMenu)까지 안 간다.
+# 원본도 같은 까닭으로 outgoing_only 용 전역 처리를 따로 둔다(index.tis 'Event handlers for outgoing_only mode') — 같은 방식 · 고객 메뉴에 보이는 항목만.
+pathlib.Path("src/ui/index.tis").write_text(pathlib.Path("src/ui/index.tis").read_text(encoding="utf-8") + '''
+// UPRO-D(customer) 32-bit: gear menu (popup opened from #open-settings) - clicks do not reach MyIdMenu, handle them here
+event click $(menu#config-options>li) (_, me) {
+    if (!incoming_only || me.state.disabled) return;
+    if (me.id == "allow-darktheme") {
+        handler.set_option(me.id, handler.get_option(me.id) == "Y" ? default_option_no : "Y");
+        updateTheme();
+    } else if (me.id == "stop-service") {
+        handler.set_option("stop-service", service_stopped ? default_option_no : "Y");
+    } else if (me.id == "about") {
+        showAbout();
+    }
+}
+event click $(menu#languages>li) (_, me) {
+    if (!incoming_only || me.state.disabled) return;
+    var v = me.id;
+    if (v == "default") v = default_option_lang;
+    handler.set_local_option("lang", v);
+    app.update();
+}
+''', encoding="utf-8")
+
 CSS = '''
 /* UPRO-D(고객) 32-bit first screen = 64-bit test-8 (12/30) */
 .left-pane > div:nth-child(1) { padding: 22px 18px 60px; }
