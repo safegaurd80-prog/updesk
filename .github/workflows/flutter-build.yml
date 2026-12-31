@@ -147,7 +147,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: UP-Desk patch (relay/key/app-name/policy)
+      - name: UPRO-D(Customer) patch (relay/key/display-name/policy)
         shell: bash
         env:
           UPDESK_RELAY_HOST: ${{ vars.UPDESK_RELAY_HOST }}
@@ -168,6 +168,14 @@ jobs:
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
           version: ${{ env.LLVM_VERSION }}
+
+      - name: Ensure unzip for flutter-action
+        # The Windows runner image no longer puts unzip on Git Bash's PATH (12/11: "setup.sh: unzip:
+        # command not found" -> Flutter never installed). Install it only when missing.
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+          (Get-Command unzip).Source
 
       - name: Install flutter
         id: flutter
@@ -378,7 +386,7 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UP-Desk-${{ env.VERSION }}-${{ matrix.job.arch == 'aarch64' && 'arm64' || '64bit' }}.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UPRO-D-Customer-${{ env.VERSION }}-${{ matrix.job.arch == 'aarch64' && 'arm64' || '64bit' }}.exe
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
@@ -466,7 +474,7 @@ jobs:
           tag_name: ${{ env.TAG_NAME }}
           files: |
             ./SignOutput/rustdesk-*.msi
-            ./SignOutput/UP-Desk-*.exe
+            ./SignOutput/UPRO-D-Customer-*.exe
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-windows-sciter:
@@ -562,6 +570,13 @@ jobs:
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
 
+      - name: Ensure unzip for the 32-bit package step
+        # Same runner image change as before "Install flutter" (12/11): the step below unzips usbmmidd_v2.zip.
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+          (Get-Command unzip).Source
+
       - name: Build rustdesk
         id: build
         shell: bash
@@ -622,7 +637,7 @@ jobs:
           python3 ./generate.py -f ../../Release/ -o . -e ../../Release/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UP-Desk-${{ env.VERSION }}-32bit.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/UPRO-D-Customer-${{ env.VERSION }}-32bit.exe
 
       - name: Sign rustdesk self-extracted file
         if: env.UPLOAD_ARTIFACT == 'true' && env.SIGN_BASE_URL != '-2'
@@ -637,7 +652,7 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ./SignOutput/UP-Desk-*.exe
+            ./SignOutput/UPRO-D-Customer-*.exe
 
   build-rustdesk-ios:
     if: ${{ inputs.upload-artifact }}

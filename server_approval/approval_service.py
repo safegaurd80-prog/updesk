@@ -1,4 +1,4 @@
-# @LAYER: 서비스 | @PORT: 21120 | @ROLE: UP-Desk 새 PC 승인 판단 — 요청 모양 검사 → 중계 서버가 기억한 PC 고유 열쇠로 서명 확인 → 다시 보내기 막기 → 상태·요청·기사 목록·승인/거절/취소 · 끝나는 날 계산 | @KEY: handle(path, body, now)
+# @LAYER: 서비스 | @PORT: 21120 | @ROLE: UP-Desk 새 PC 승인 판단 — 요청 모양 검사 → 중계 서버가 기억한 PC 고유 열쇠로 서명 확인 → 다시 보내기 막기 → 상태·요청(인터넷 입구는 이 둘뿐) · 관리 통로용 승인/거절/취소 · 끝나는 날 계산(기사 계정은 tech_account_service · 12/09) | @KEY: handle(path, body, now)
 """고객·기사 프로그램(infra/rustdesk/client_patch/updesk_approval.rs)과의 약속을 지킨다.
 
 서명 글 = "updesk-approval-v1\\n{경로}\\n{id}\\n{ts}\\n{nonce}\\n{요청 칸을 이름 순 k=v 로 & 이음}"
@@ -13,7 +13,6 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 PERIODS = (1, 3, 6, 12)
-FILTERS = ("pending", "approved", "expired")
 ACTIONS = ("approve", "reject", "cancel")
 SKEW = 900                  # PC 시계가 15분까지 틀려도 받는다
 PENDING_CAP = 500           # 남이 대기 줄을 마구 늘리는 것 막기
@@ -22,11 +21,11 @@ LIST_LIMIT = 300
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,30}$")
 HEX = {"nonce": 32, "pk": 64, "sig": 128}
 BASE = ("id", "ts", "nonce", "pk", "sig")
+# 기사 프로그램이 부르던 /v1/tech/list·decide 는 12/04 닫음 — 승인은 NEXUS 관리자만(12/03 결정).
+# 총판에 기사용을 주게 되어, 등록된 기사 PC 라도 고객 PC 를 승인할 길을 남기지 않는다.
 EXTRA = {
     "/v1/status": (),
     "/v1/request": ("period_months",),
-    "/v1/tech/list": ("filter",),
-    "/v1/tech/decide": ("action", "target"),
 }
 
 
@@ -56,10 +55,6 @@ def _is_int(v):
 def _extra_ok(path, ex):
     if path == "/v1/request":
         return _is_int(ex["period_months"]) and ex["period_months"] in PERIODS
-    if path == "/v1/tech/list":
-        return ex["filter"] in FILTERS
-    if path == "/v1/tech/decide":
-        return ex["action"] in ACTIONS and isinstance(ex["target"], str) and bool(ID_RE.match(ex["target"]))
     return True
 
 
@@ -92,17 +87,7 @@ class Service:
             return _bad(path)
         if path == "/v1/status":
             return 200, self.status(pc_id, now)
-        if path == "/v1/request":
-            return 200, self.request(pc_id, extra["period_months"], now)
-        tech = self.repo.tech_get(pc_id)
-        if tech is None:
-            return 200, {"state": "unregistered"}
-        if tech["pk_hex"] != body["pk"]:
-            return 200, {"state": "key_mismatch"}
-        self.repo.tech_touch(pc_id, now)
-        if path == "/v1/tech/list":
-            return 200, self.tech_list(extra["filter"], now)
-        return 200, {"state": self.decide(extra["action"], extra["target"], pc_id, now)}
+        return 200, self.request(pc_id, extra["period_months"], now)
 
     @staticmethod
     def _verify(pk, body, path, extra):
@@ -134,14 +119,6 @@ class Service:
             self.repo.put_request(pc_id, period, now)
         return self.status(pc_id, now)
 
-    def tech_list(self, flt, now):
-        self.repo.purge_pending(now - PENDING_DAYS * 86400)
-        items = [{"id": r["id"], "period_months": r["period_months"], "first_seen": r["requested_at"],
-                  "approved_at": r["decided_at"] if r["state"] == "approved" else 0,
-                  "expires_at": r["expires_at"]}
-                 for r in self.repo.list(flt, now, LIST_LIMIT)]
-        return {"state": "ok", "items": items}
-
     # ── NEXUS 관리 화면(서버 PC 안 관리 통로 approval_admin_http 로만) ──
     def admin_summary(self, now):
         self.repo.purge_pending(now - PENDING_DAYS * 86400)
@@ -172,3 +149,4 @@ class Service:
                 return "ok"
             ok = self.repo.set_state(target, "approved", "cancelled", by, now)
         return "ok" if ok else "not_found"
+

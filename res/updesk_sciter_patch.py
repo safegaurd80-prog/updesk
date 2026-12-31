@@ -12,10 +12,10 @@ def edit(path, pairs):
     p.write_text(s, encoding="utf-8"); print("sciter patched", path, len(pairs))
 
 # ① 파일 속성 — 32비트 표기(updesk_patch.py 가 64bit 로 박은 것을 바꿈) · 안쪽 rustdesk.exe 도 UP-Desk
-edit("libs/portable/Cargo.toml", [('OriginalFilename = "UP-Desk-64bit.exe"', 'OriginalFilename = "UP-Desk-32bit.exe"')])
+edit("libs/portable/Cargo.toml", [('OriginalFilename = "UPRO-D-Customer-64bit.exe"', 'OriginalFilename = "UPRO-D-Customer-32bit.exe"')])
 edit("Cargo.toml", [
     ('ProductName = "RustDesk"\nFileDescription = "RustDesk Remote Desktop"\nOriginalFilename = "rustdesk.exe"',
-     'ProductName = "UP-Desk"\nFileDescription = "UP-Desk Remote Support"\nOriginalFilename = "UP-Desk-32bit.exe"'),
+     'ProductName = "UPRO-D(Customer)"\nFileDescription = "UPRO-D(Customer) Remote Support"\nOriginalFilename = "UPRO-D-Customer-32bit.exe"'),
 ])
 
 # ② 제목줄 아이콘 — 옛날 화면은 아이콘 그림이 프로그램 안에 박혀 있음 → 우리 아이콘
@@ -37,7 +37,7 @@ edit("src/ui/common.css", [
 edit("src/ui/index.html", [
     ("<html>", '<html window-resizable window-frame="extended">'),
     ("</head>\n", '</head>\n<header>\n    <div.window-icon role="window-icon"><icon /></div>\n'
-                  '    <caption role="window-caption"><span.brand>UHDPRO</span>&nbsp;&nbsp;<span.sep>|</span>&nbsp;&nbsp;<span.app>UP-Desk</span></caption>\n'
+                  '    <caption role="window-caption"><span.brand>UHDPRO</span>&nbsp;&nbsp;<span.sep>|</span>&nbsp;&nbsp;<span.app>UPRO-D(&#xACE0;&#xAC1D;)</span></caption>\n'
                   '    <div.window-buttons />\n</header>\n'),
 ])
 
@@ -128,4 +128,9 @@ menu#config-options > div.separator { display: none; }
 menu#config-options > li#allow-darktheme.line-through { text-decoration-line: none; color: color(text); }
 '''.replace("__CLOSE__", CLOSE_WHITE)
 p = pathlib.Path("src/ui/index.css"); p.write_text(p.read_text(encoding="utf-8") + CSS, encoding="utf-8")
+# ID만 연결 — 32비트 화면의 비밀번호 칸 숨김(12/29 · 따로 둔 파일)
+import runpy
+runpy.run_path("res/updesk_idonly_patch.py", init_globals={"PART": "sciter"})
+# 첫 화면 새 모양(64비트 test-8 과 같게 · 시작 효과 없음 · 12/30 · 따로 둔 파일)
+runpy.run_path("res/updesk_sciter_hero_patch.py")
 print("UP-Desk sciter patch OK")
