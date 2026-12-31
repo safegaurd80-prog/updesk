@@ -26,6 +26,13 @@ TIP = "아래 연결 ID를 상담 기사에게 알려 주세요."
 LABEL = "연결 ID"
 WAIT = "기사 연결을 기다리는 중"
 STEPS = ("위 번호를 상담 기사에게 불러 주세요", "기사가 연결하면 화면이 공유됩니다", "끝나면 이 창을 닫으면 됩니다")
+# 첫 화면 글 번역 열쇠(영어) → 한국어 — 언어를 영어로 고르면 열쇠 글이 그대로(영어) 나온다(12/31 강규진 주임 "한국어랑 영어만")
+# 32비트 첫 화면(updesk_sciter_hero_patch.py)도 같은 열쇠를 쓴다 — 한쪽만 바꾸지 말 것
+EN_KO = (("Connection ID", LABEL),
+         ("Tell the technician this number", STEPS[0]),
+         ("Then your screen is shared", STEPS[1]),
+         ("Close this window when done", STEPS[2]),
+         ("UHDPRO Customer Center", "UHDPRO 고객센터"))  # "Skip" 은 원본 ko.rs 에 이미 "건너뛰기" 로 있음
 
 # 64비트 첫 화면 위젯 두 개(State 클래스 안 — context 는 State 의 것)
 HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 연결 ID · 빨간 짧은 줄 · 1·2·3 안내
@@ -52,7 +59,7 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 4),
       child: Column(children: [
-        Text('__LABEL__',
+        Text(translate('Connection ID'),
             style: TextStyle(fontSize: 14, color: fg?.withOpacity(0.55))),
         GestureDetector(
           onDoubleTap: () {
@@ -74,9 +81,9 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
             margin: const EdgeInsets.only(top: 8, bottom: 16),
             decoration: BoxDecoration(
                 color: MyTheme.accent, borderRadius: BorderRadius.circular(2))),
-        step('1', '__S1__'),
-        step('2', '__S2__'),
-        step('3', '__S3__'),
+        step('1', translate('Tell the technician this number')),
+        step('2', translate('Then your screen is shared')),
+        step('3', translate('Close this window when done')),
       ]),
     );
   }
@@ -121,7 +128,7 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
                   shape: const StadiumBorder(),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 6)),
-              child: const Text('건너뛰기 ›', style: TextStyle(fontSize: 13)),
+              child: Text('${translate('Skip')} ›', style: const TextStyle(fontSize: 13)),
             )),
       ]),
     );
@@ -140,7 +147,7 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
           borderRadius: BorderRadius.circular(9)),
       child: Row(children: [
         Expanded(
-            child: Text('UHDPRO 고객센터',
+            child: Text(translate('UHDPRO Customer Center'),
                 style: TextStyle(fontSize: 12, color: fg?.withOpacity(0.6)))),
         const Text('1666-4331',
             style: TextStyle(
@@ -151,7 +158,7 @@ HERO = """  // UPRO-D(고객) 첫 화면(12/30 강규진 주임): 가운데 큰 
     );
   }
 
-""".replace("__LABEL__", LABEL).replace("__S1__", STEPS[0]).replace("__S2__", STEPS[1]).replace("__S3__", STEPS[2])
+"""
 
 if PART == "main":
     # ① 연결 허락 — 비밀번호 확인 앞에 한 갈래를 끼운다(이미 허락된 연결·클릭 승인 갈래 뒤)
@@ -185,7 +192,8 @@ if PART == "main":
     ])
     # ⑤ 64비트 첫 화면 새 모양(12/30 강규진 주임 — A안+B안 합친 안 · docs/preview/UPRO-D_고객창_디자인합침_예상_20261230.png)
     #    가운데 큰 연결 ID + 빨간 짧은 줄 + 1·2·3 안내 · 회색 고객센터 줄 · 톱니바퀴(같은 메뉴)는 아래 상태 줄 오른쪽
-    edit("src/lang/ko.rs", [('("Ready", "준비 완료"),', f'("Ready", "{WAIT}"),')])
+    edit("src/lang/ko.rs", [('("Ready", "준비 완료"),', f'("Ready", "{WAIT}"),'
+                              + "".join(f'\n        ("{k}", "{v}"),' for k, v in EN_KO))])
     edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
         ("      buildTip(context),\n      if (!isOutgoingOnly) buildIDBoard(context),\n",
          "      buildUprodHero(context),  // UPRO-D(고객) 12/30: 제목·안내 글·ID 상자 대신\n"),
